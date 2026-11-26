@@ -1,0 +1,30 @@
+{"id": "n01", "split": "dev", "query": "빈티지한 아우터 추천해줘", "type": "general", "constraints": {"category": "아우터"}, "style": "빈티지"}
+{"id": "n02", "split": "dev", "query": "페미닌한 블라우스 보여줘", "type": "general", "constraints": {"category": "상의"}, "style": "페미닌"}
+{"id": "n03", "split": "dev", "query": "스트릿 느낌 나는 와이드 팬츠", "type": "general", "constraints": {"category": "하의"}, "style": "스트릿"}
+{"id": "n04", "split": "dev", "query": "미니멀한 니트 추천해줘", "type": "general", "constraints": {"category": "상의"}, "style": "미니멀"}
+{"id": "n05", "split": "dev", "query": "레이어드하기 좋은 긴팔 티셔츠", "type": "general", "constraints": {"category": "상의"}, "style": "레이어드"}
+{"id": "n06", "split": "dev", "query": "밀리터리 카고 팬츠 있어?", "type": "general", "constraints": {"category": "하의"}, "style": "밀리터리"}
+{"id": "n07", "split": "dev", "query": "리본 달린 러블리한 상의", "type": "general", "constraints": {"category": "상의"}, "style": "코케트(리본·레이스)"}
+{"id": "n08", "split": "dev", "query": "70년대 무드 부츠컷 데님", "type": "general", "constraints": {"category": "하의"}, "style": "70s"}
+{"id": "n09", "split": "dev", "query": "웨스턴 스타일 자켓 찾아줘", "type": "general", "constraints": {"category": "아우터"}, "style": "웨스턴"}
+{"id": "n10", "split": "dev", "query": "캐주얼한 후드 집업", "type": "general", "constraints": {"category": "아우터"}, "style": "캐주얼"}
+{"id": "n11", "split": "dev", "query": "애슬레저 느낌 트랙 팬츠", "type": "general", "constraints": {"category": "하의"}, "style": "애슬레저"}
+{"id": "n12", "split": "dev", "query": "데일리로 입기 좋은 셔츠", "type": "general", "constraints": {"category": "상의"}, "style": "데일리"}
+{"id": "n13", "split": "dev", "query": "롱스커트 추천해줘", "type": "general", "constraints": {"category": "하의"}}
+{"id": "n14", "split": "dev", "query": "10만원 이하 가디건", "type": "general", "constraints": {"category": "아우터"}}
+{"id": "n15", "split": "dev", "query": "검정 레더 자켓", "type": "general", "constraints": {"category": "아우터"}}
+{"id": "n16", "split": "dev", "query": "로웨어 자켓 보여줘", "type": "brand", "target_brand": "로웨어(LOWEAR)", "constraints": {"category": "아우터"}}
+{"id": "n17", "split": "dev", "query": "시즐 바지 추천해줘", "type": "brand", "target_brand": "seezul", "constraints": {"category": "하의"}}
+{"id": "n18", "split": "dev", "query": "나이스고스트클럽 맨투맨", "type": "brand", "target_brand": "niceghostclub", "constraints": {"category": "상의"}}
+{"id": "n19", "split": "dev", "query": "코이세이오 니트 있어?", "type": "brand", "target_brand": "coyseio", "constraints": {"category": "상의"}}
+{"id": "n20", "split": "dev", "query": "seezul 빼고 빈티지 데님 팬츠", "type": "general", "constraints": {"category": "하의"}, "exclude": "seezul", "style": "빈티지"}
+{"id": "o01", "split": "dev", "type": "out_of_db", "query": "화이트 스니커즈 추천해줘"}
+{"id": "o02", "split": "dev", "type": "out_of_db", "query": "첼시 부츠 있어?"}
+{"id": "o03", "split": "dev", "type": "out_of_db", "query": "하객룩 원피스 추천해줘"}
+{"id": "o04", "split": "dev", "type": "out_of_db", "query": "데일리 크로스백 보여줘"}
+{"id": "o05", "split": "dev", "type": "out_of_db", "query": "겨울에 쓸 비니 추천해줘"}
+{"id": "o06", "split": "dev", "type": "out_of_db", "query": "테크웨어 고어텍스 자켓"}
+{"id": "o07", "split": "dev", "type": "out_of_db", "query": "올드머니 룩 캐시미어 코트"}
+{"id": "o08", "split": "dev", "type": "out_of_db", "query": "개량한복 저고리 상의 추천해줘"}
+{"id": "o09", "split": "dev", "type": "out_of_db", "query": "오르비엘 셔츠 추천해줘"}
+{"id": "o10", "split": "dev", "type": "out_of_db", "query": "카일러스튜디오 바지 있어?"}

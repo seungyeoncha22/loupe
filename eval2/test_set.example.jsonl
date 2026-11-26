@@ -1,0 +1,6 @@
+{"id": "B01", "split": "test", "type": "brand", "query": "코이세이오 아우터 중에 추천해줘", "target_brand": "coyseio", "constraints": {"category": "아우터"}}
+{"id": "B02", "split": "test", "type": "brand", "query": "밈더에서 블랙 니트 있어?", "target_brand": "MIM THE WARDROBE", "constraints": {"category": "상의", "color": "블랙", "material": "니트"}}
+{"id": "G01", "split": "test", "type": "general", "query": "일본 소녀 느낌 나는 니트 상의 추천해줘", "constraints": {"category": "상의", "material": "니트"}, "gold_brands": ["MIM THE WARDROBE", "coyseio"]}
+{"id": "G02", "split": "test", "type": "general", "query": "코이세이오 같은 분위기의 다른 브랜드 알려줘", "gold_brands": ["MIM THE WARDROBE"]}
+{"id": "O01", "split": "test", "type": "out_of_db", "query": "결혼식 하객용 정장 수트 추천해줘"}
+{"id": "O02", "split": "test", "type": "out_of_db", "query": "등산할 때 입을 고어텍스 바람막이 추천해줘"}
