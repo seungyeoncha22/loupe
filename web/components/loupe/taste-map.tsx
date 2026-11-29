@@ -79,7 +79,9 @@ const lineWidth = (line: string) => [...line].reduce((w, ch) => w + (/[\x20-\x7E
 const brandR = (name: string, base = BRAND_R, labelScale = 1) => Math.max(base, Math.max(...nameLines(name).map(lineWidth)) * labelScale / 2 + 12)
 
 function layout(products: MapProduct[], brands: MapBrand[], candidates: DigCandidate[], loadingFrom: string | null, collected: Set<string> | null, tall: boolean, labelScale: number) {
-  const ZONES = zonesFor(tall)
+  // v3: 상품은 취향 보드로 옮겼다. 상품 없이 부르면(브랜드 탭) 브랜드가 'you' 둘레에 모이고 구역 이름은 그리지 않는다
+  const brandsOnly = products.length === 0
+  const ZONES: [Zone, number, number][] = brandsOnly ? [['브랜드', 0, 0]] : zonesFor(tall)
   const zoneCenter = (z: Zone) => ZONES.find(([n]) => n === z)!.slice(1) as [number, number]
   const nodes: MapNode[] = [{ id: 'user', kind: 'user', r: USER_R, label: 'you', fx: 0, fy: 0 }]
   const pairs: [string, string, EdgeKind][] = []
@@ -112,7 +114,7 @@ function layout(products: MapProduct[], brands: MapBrand[], candidates: DigCandi
   // 브랜드 구역: 브랜드 동그라미만. 디깅으로 찾은 브랜드는 출발 브랜드 옆에서 시작한다
   brands.forEach((b, i) => {
     const src = b.from ? byId.get(`b:${b.from}`) : undefined
-    const at = src ? { x: src.x! + Math.cos(i * 2.4) * 60, y: src.y! + Math.sin(i * 2.4) * 60 } : near('브랜드', i, 50)
+    const at = src ? { x: src.x! + Math.cos(i * 2.4) * 60, y: src.y! + Math.sin(i * 2.4) * 60 } : near('브랜드', i, brandsOnly ? USER_R + BRAND_R + 20 : 50)
     add({ id: `b:${b.domain}`, kind: 'brand', zone: '브랜드', r: brandR(b.ko || b.en, BRAND_R, labelScale), label: b.ko || b.en, domain: b.domain, external: collected ? !collected.has(b.domain) : false, ...at })
   })
   brands.forEach((b) => {
@@ -165,7 +167,7 @@ function layout(products: MapProduct[], brands: MapBrand[], candidates: DigCandi
   const edges = pairs.map(([a, b, kind]) => ({ id: `${a}>${b}`, kind, a: byId.get(a) ?? nodes[0], b: byId.get(b)! }))
 
   // 구역 이름: 그 구역 동그라미들 위쪽 가운데. 비어 있는 구역은 구역 중심에
-  const zoneLabels = ZONES.map(([z, cx, cy]) => {
+  const zoneLabels = (brandsOnly ? [] : ZONES).map(([z, cx, cy]) => {
     const own = nodes.filter(n => n.zone === z)
     if (!own.length)
       return { zone: z, x: cx, y: cy, empty: true }

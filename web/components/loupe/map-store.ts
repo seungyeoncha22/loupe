@@ -1,5 +1,6 @@
 'use client'
 import { useCallback, useEffect, useState } from 'react'
+import type { ProductZone } from './category'
 
 /**
  * 취향 지도 저장소. 대화와 분리해 브라우저(localStorage)에 둔다 — 새 대화를 시작해도 남고, '지도 초기화'로만 지운다.
@@ -14,7 +15,9 @@ export interface MapProduct {
   image: string
   url: string
   style: string
-  category: '상의' | '하의' | '아우터'
+  category: ProductZone
+  /** 액세서리 안의 세부 칸 (모자·벨트·스카프·머플러...). 예전에 저장한 상품에는 없다 */
+  sub?: string
   domain: string
   explore: boolean
   likedAt: number

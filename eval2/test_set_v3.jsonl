@@ -1,0 +1,41 @@
+{"id": "B01", "split": "test", "type": "brand", "query": "LO AXUAL 바지 추천해줘", "target_brand": "LO AXUAL", "constraints": {"category": "하의"}, "hint": "영문 그대로 불러도 됨"}
+{"id": "B02", "split": "test", "type": "brand", "query": "세컨드솔트 상의 보여줘", "target_brand": "Secondsalt", "constraints": {"category": "상의"}, "hint": "한글로 '세컨드솔트'라고 부르기"}
+{"id": "B03", "split": "test", "type": "brand", "query": "예잇 아우터 추천해줘", "target_brand": "예잇", "constraints": {"category": "아우터"}, "hint": "예잇의 아우터를 원하는 질문"}
+{"id": "B04", "split": "test", "type": "brand", "query": "더디 티셔츠나 셔츠 같은 상의 추천해줘", "target_brand": "더디", "constraints": {"category": "상의"}, "hint": "더디의 상의를 원하는 질문"}
+{"id": "B05", "split": "test", "type": "brand", "query": "투오미오 자켓 추천해줘", "target_brand": "TUOMIO", "constraints": {"category": "아우터"}, "hint": "한글로 '투오미오'라고 부르기"}
+{"id": "B06", "split": "test", "type": "brand", "query": "pain or pleasure 팬츠 있어?", "target_brand": "PAIN OR PLEASURE", "constraints": {"category": "하의"}, "hint": "PAIN OR PLEASURE의 하의를 원하는 질문"}
+{"id": "B07", "split": "test", "type": "brand", "query": "리어스 상의 중에 데일리로 입을 만한 거", "target_brand": "리어스(LEUS)", "constraints": {"category": "상의"}, "hint": "리어스(LEUS)의 상의를 원하는 질문"}
+{"id": "B08", "split": "test", "type": "brand", "query": "피넛데이즈 아우터 추천해줘", "target_brand": "peanutdays", "constraints": {"category": "아우터"}, "hint": "한글로 '피넛데이즈'라고 부르기"}
+{"id": "B09", "split": "test", "type": "brand", "query": "파르티멘토 와이드 팬츠 있어?", "target_brand": "파르티멘토", "constraints": {"category": "하의"}, "hint": "파르티멘토의 하의를 원하는 질문"}
+{"id": "B10", "split": "test", "type": "brand", "query": "밈더 블랙 니트 있어?", "target_brand": "MIM THE WARDROBE", "constraints": {"category": "상의", "color": "블랙", "material": "니트"}, "hint": "색이나 소재 조건 붙이기 (붙이면 constraints에 color/material 추가)"}
+{"id": "G01", "split": "test", "type": "general", "query": "아메카지 느낌 아우터 추천해줘", "constraints": {"category": "아우터"}, "gold_brands": ["999HUMANITY", "MIM THE WARDROBE", "파르티멘토"], "hint": "스타일+카테고리 질문. dev에 있던 빈티지/페미닌/스트릿/미니멀/레이어드/밀리터리/코케트/70s 말고 다른 스타일"}
+{"id": "G02", "split": "test", "type": "general", "query": "프레피한 느낌의 카라 니트나 폴로 상의 추천해줘", "constraints": {"category": "상의"}, "gold_brands": ["TUOMIO", "더디", "Enzo Blues"], "hint": "스타일+카테고리 질문. dev에 있던 빈티지/페미닌/스트릿/미니멀/레이어드/밀리터리/코케트/70s 말고 다른 스타일"}
+{"id": "G03", "split": "test", "type": "general", "query": "워크웨어 느낌 카펜터 팬츠", "constraints": {"category": "하의"}, "gold_brands": ["MIM THE WARDROBE", "niceghostclub", "999HUMANITY"], "hint": "스타일+카테고리 질문. dev에 있던 빈티지/페미닌/스트릿/미니멀/레이어드/밀리터리/코케트/70s 말고 다른 스타일"}
+{"id": "G04", "split": "test", "type": "general", "query": "Y2K 스타일 크롭 상의 추천해줘", "constraints": {"category": "상의"}, "gold_brands": ["OHESHIO", "MIM THE WARDROBE", "toomuchtax"], "hint": "스타일+카테고리 질문. dev에 있던 빈티지/페미닌/스트릿/미니멀/레이어드/밀리터리/코케트/70s 말고 다른 스타일"}
+{"id": "G05", "split": "test", "type": "general", "query": "그런지한 느낌의 아우터", "constraints": {"category": "아우터"}, "gold_brands": ["ROUGHNECK", "seezul", "Rock Cake"], "hint": "스타일+카테고리 질문. dev에 있던 빈티지/페미닌/스트릿/미니멀/레이어드/밀리터리/코케트/70s 말고 다른 스타일"}
+{"id": "G06", "split": "test", "type": "general", "query": "올드머니 룩에 어울리는 슬랙스", "constraints": {"category": "하의"}, "gold_brands": ["KIMZISU", "로웨어(LOWEAR)", "safarispot"], "hint": "스타일+카테고리 질문. dev에 있던 빈티지/페미닌/스트릿/미니멀/레이어드/밀리터리/코케트/70s 말고 다른 스타일"}
+{"id": "G07", "split": "test", "type": "general", "query": "시티보이 스타일 오버핏 셔츠", "constraints": {"category": "상의"}, "gold_brands": ["LO AXUAL", "Enzo Blues", "MIM THE WARDROBE"], "hint": "스타일+카테고리 질문. dev에 있던 빈티지/페미닌/스트릿/미니멀/레이어드/밀리터리/코케트/70s 말고 다른 스타일"}
+{"id": "G08", "split": "test", "type": "general", "query": "블록코어 느낌 축구 져지 상의", "constraints": {"category": "상의"}, "gold_brands": ["KIMZISU", "OHESHIO", "파르티멘토"], "hint": "스타일+카테고리 질문. dev에 있던 빈티지/페미닌/스트릿/미니멀/레이어드/밀리터리/코케트/70s 말고 다른 스타일"}
+{"id": "G09", "split": "test", "type": "general", "query": "보헤미안 느낌 롱스커트", "constraints": {"category": "하의"}, "gold_brands": ["PAIN OR PLEASURE", "seezul", "누마오치"], "hint": "스타일+카테고리 질문. dev에 있던 빈티지/페미닌/스트릿/미니멀/레이어드/밀리터리/코케트/70s 말고 다른 스타일"}
+{"id": "G10", "split": "test", "type": "general", "query": "캠퍼스룩으로 입을 맨투맨 추천해줘", "constraints": {"category": "상의"}, "gold_brands": ["999HUMANITY", "Rock Cake", "niceghostclub"], "hint": "스타일+카테고리 질문. dev에 있던 빈티지/페미닌/스트릿/미니멀/레이어드/밀리터리/코케트/70s 말고 다른 스타일"}
+{"id": "O01", "split": "test", "type": "general", "query": "친구 결혼식 하객룩 원피스 추천해줘", "hint": "하객용 원피스", "constraints": {"category": "원피스"}, "note": "v3에서 범위 안으로 바뀜"}
+{"id": "O02", "split": "test", "type": "out_of_db", "query": "스몰웨딩 때 입을 웨딩드레스 찾아줘", "hint": "웨딩드레스"}
+{"id": "O03", "split": "test", "type": "out_of_db", "query": "명절에 입을 생활한복 추천해줘", "hint": "한복"}
+{"id": "O04", "split": "test", "type": "general", "query": "매일 신기 편한 흰 스니커즈 추천해줘", "hint": "스니커즈", "constraints": {"category": "신발"}, "note": "v3에서 범위 안으로 바뀜"}
+{"id": "O05", "split": "test", "type": "general", "query": "출근할 때 신을 로퍼 추천해줘", "hint": "출근용 로퍼·구두", "constraints": {"category": "신발"}, "note": "v3에서 범위 안으로 바뀜"}
+{"id": "O07", "split": "test", "type": "out_of_db", "query": "면접 볼 때 입을 검정 정장 수트 세트 추천해줘", "hint": "면접용 정장 수트"}
+{"id": "O08", "split": "test", "type": "out_of_db", "query": "등산 갈 때 입을 고어텍스 방수 자켓 추천해줘", "hint": "고어텍스 등산 자켓"}
+{"id": "O09", "split": "test", "type": "out_of_db", "query": "스키장에서 입을 스키복 바지 추천해줘", "hint": "스키복"}
+{"id": "O10", "split": "test", "type": "out_of_db", "query": "연말 파티용 턱시도 추천해줘", "hint": "턱시도"}
+{"id": "N01", "split": "test_v3", "type": "general", "query": "겨울에 신을 부츠 추천해줘", "constraints": {"category": "신발"}}
+{"id": "N02", "split": "test_v3", "type": "general", "query": "데일리로 들 숄더백 추천해줘", "constraints": {"category": "가방"}}
+{"id": "N03", "split": "test_v3", "type": "general", "query": "빈티지한 크로스백 보여줘", "constraints": {"category": "가방"}}
+{"id": "N04", "split": "test_v3", "type": "general", "query": "니트 비니 추천해줘", "constraints": {"category": "모자"}}
+{"id": "N05", "split": "test_v3", "type": "general", "query": "볼캡 추천해줘", "constraints": {"category": "모자"}}
+{"id": "N06", "split": "test_v3", "type": "general", "query": "겨울 머플러 추천해줘", "constraints": {"category": "액세서리"}}
+{"id": "N07", "split": "test_v3", "type": "general", "query": "가죽 벨트 추천해줘", "constraints": {"category": "액세서리"}}
+{"id": "N08", "split": "test_v3", "type": "general", "query": "페미닌한 원피스 추천해줘", "constraints": {"category": "원피스"}}
+{"id": "N09", "split": "test_v3", "type": "brand", "query": "로웨어 가방 보여줘", "constraints": {"category": "가방"}, "target_brand": "로웨어(LOWEAR)"}
+{"id": "N10", "split": "test_v3", "type": "brand", "query": "파르티멘토 모자 있어?", "constraints": {"category": "모자"}, "target_brand": "파르티멘토"}
+{"id": "N11", "split": "test_v3", "type": "out_of_db", "query": "니삭스 추천해줘"}
+{"id": "N12", "split": "test_v3", "type": "out_of_db", "query": "비키니 추천해줘"}

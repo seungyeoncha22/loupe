@@ -6,13 +6,14 @@ import { FashionContext, type SaveableBrand } from '@/app/components/fashion/con
 import { brandSaveMessage, ratingMessage } from '@/app/components/fashion/payload'
 import { BrandPanel, CandidatePanel } from './brand-panels'
 import { type WebCandidate, reloadBrandsData, useBrandsData } from './brands-data'
-import { PRODUCT_ZONES, nameCategory } from './category'
+import { accessorySub, nameCategory } from './category'
 import { ChatPanel } from './chat-panel'
 import { type KnownProduct, derive } from './derive'
 import { type Flight, FLY_DURATION, FlyLayer } from './fly-layer'
 import { ProductDialog } from './product-dialog'
 import { type MapProduct, domainOf, tasteInput, useMapStore } from './map-store'
-import { type DigCandidate, TasteMap, mapNodeScreenPosition } from './taste-map'
+import { TasteBoard, boardScreenPosition } from './taste-board'
+import { type DigCandidate, TasteMap } from './taste-map'
 import { requestLabel, useBrandRequests } from './use-brand-requests'
 import { useLoupeChat } from './use-loupe-chat'
 
@@ -100,7 +101,8 @@ function toMapProduct(p: KnownProduct): MapProduct {
     url: p.url,
     style: p.style,
     explore: p.explore,
-    category: (PRODUCT_ZONES as string[]).includes(p.category || '') ? p.category as MapProduct['category'] : nameCategory(p.name, ''),
+    category: nameCategory(p.name, p.category || ''),
+    sub: nameCategory(p.name, p.category || '') === '액세서리' ? accessorySub(p.name, p.category || '') : undefined,
     domain: p.domain || domainOf(p.url),
     likedAt: Date.now(),
   }
@@ -167,6 +169,8 @@ export function ChatShell({ onHome }: { onHome: () => void }) {
   const reduce = useReducedMotion()
   const [flights, setFlights] = useState<Flight[]>([])
   const [arriving, setArriving] = useState<string | null>(null)
+  // 취향 보기: 상품(카테고리·테마 보드) / 브랜드(저장한 브랜드와 디깅 경로 지도)
+  const [view, setView] = useState<'items' | 'brands'>('items')
   const flightId = useRef(0)
   const isDesktopRef = useRef(false)
 
@@ -180,7 +184,7 @@ export function ChatShell({ onHome }: { onHome: () => void }) {
     setArriving(code)
     // 지도에 새 동그라미가 그려진 다음 프레임에 도착 위치를 잰다
     requestAnimationFrame(() => requestAnimationFrame(() => {
-      let to = isDesktopRef.current ? mapNodeScreenPosition(code) : null
+      let to = isDesktopRef.current ? boardScreenPosition(code) : null
       if (!to) {
         const badge = document.querySelector('[data-map-badge]')?.getBoundingClientRect()
         if (!badge)
@@ -342,10 +346,31 @@ export function ChatShell({ onHome }: { onHome: () => void }) {
   const cancelReset = useCallback(() => setConfirmReset(false), [])
 
   const fromKo = dig ? map.brands[dig.from]?.ko ?? '' : ''
-  const mapArea = (desktop: boolean) => (
-    <div className="relative min-h-0 flex-1">
+  const mapArea = (_desktop: boolean) => (
+    <div className="relative flex min-h-0 flex-1 flex-col gap-3">
+      <div role="tablist" aria-label="취향 보기" className="flex gap-4 border-b border-ink/10 text-[13px]">
+        {([['items', `상품 ${mapProducts.length}`], ['brands', `브랜드 ${mapBrands.length}`]] as const).map(([v, label]) => (
+          <button key={v} type="button" role="tab" aria-selected={view === v} onClick={() => setView(v)}
+            {...(v === 'items' ? { 'data-board-anchor': '' } : {})}
+            className={`-mb-px border-b pb-2 tabular-nums transition-colors ${view === v ? 'border-ink text-ink' : 'border-transparent text-ink/45 hover:text-ink'}`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      {view === 'items' && (
+        <TasteBoard
+          products={mapProducts}
+          onOpen={setOpenCode}
+          onAsk={q => send(q)}
+          focus={arriving}
+          className="min-h-0 flex-1"
+        />
+      )}
+      {view === 'brands' && (
+      <div className="relative min-h-0 flex-1">
       <TasteMap
-        products={mapProducts}
+        products={[]}
         brands={mapBrands}
         candidates={candidates}
         loadingFrom={dig && dig.web === null ? dig.from : null}
@@ -368,11 +393,13 @@ export function ChatShell({ onHome }: { onHome: () => void }) {
           else
             setSelected(null)
         }}
-        arriving={desktop ? arriving : null}
+        arriving={null}
         arriveDelay={reduce ? 0 : FLY_DURATION * 0.8}
         className="h-full"
       />
       {brandsData && <Progress found={found} total={brandsData.total} />}
+      </div>
+      )}
       <AnimatePresence>
         {selectedBrand && !preview && (
           <BrandPanel
