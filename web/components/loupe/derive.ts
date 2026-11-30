@@ -1,5 +1,5 @@
 import type { LoupeMessage } from './use-loupe-chat'
-import { BRAND_SAVE_RE, type FashionPayload, type ProductCardData, RATING_BUTTON_RE, splitPayload } from '@/app/components/fashion/payload'
+import { BRAND_SAVE_RE, type FashionPayload, type ProductCardData, RATING_BUTTON_RE, splitPayload, stripOutfitTag } from '@/app/components/fashion/payload'
 
 export interface ParsedMessage extends LoupeMessage {
   body: string
@@ -23,8 +23,11 @@ export interface Derived {
 
 export function derive(messages: LoupeMessage[]): Derived {
   const parsed: ParsedMessage[] = messages.map((m) => {
-    if (m.role === 'user')
-      return { ...m, body: m.text, payload: null }
+    if (m.role === 'user') {
+      // 코디 요청의 [코디:code] 꼬리표는 말풍선에서 숨긴다 (워크플로에는 그대로 간다)
+      const shown = stripOutfitTag(m.text)
+      return { ...m, text: shown, body: shown, payload: null }
+    }
     const { text, payload } = splitPayload(m.text)
     return { ...m, body: text, payload }
   })
@@ -42,6 +45,13 @@ export function derive(messages: LoupeMessage[]): Derived {
         products.set(item.code, { ...item, style: item.style || '', explore: false })
       if (p.explore)
         products.set(p.explore.code, { ...p.explore, style: p.explore.style || p.explore.tag, explore: true })
+    }
+    // 코디 안 상품도 좋아요하면 취향 보드에 올라가게 알고 있는 상품에 넣는다 (이미 카드로 나온 상품은 그 정보를 둔다)
+    if (p.type === 'outfit') {
+      for (const item of p.items) {
+        if (!products.has(item.code))
+          products.set(item.code, { ...item, style: item.style || '', explore: false })
+      }
     }
   }
 

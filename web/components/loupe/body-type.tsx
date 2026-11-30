@@ -41,33 +41,40 @@ export function withBody(taste: string, body: BodyType) {
 }
 
 export function BodyPicker({ body, onChange, className = '' }: { body: BodyType, onChange: (b: BodyType) => void, className?: string }) {
+  const hint = OPTIONS.find(([id]) => id === body)?.[2]
   return (
-    <div className={`flex flex-col gap-1.5 ${className}`}>
-      <div role="radiogroup" aria-label="내 체형" className="flex flex-wrap gap-1.5">
-        {OPTIONS.map(([id, label, hint]) => (
-          <button key={id} type="button" role="radio" aria-checked={body === id} title={hint} onClick={() => onChange(id)}
-            className={`min-h-[36px] rounded-full border px-3 text-[12.5px] transition-colors ${body === id
-              ? 'border-ink bg-ink text-paper'
-              : 'border-dashed border-ink/40 text-ink/75 hover:border-ink hover:text-ink'}`}
+    <div className={`flex flex-col gap-2 ${className}`}>
+      <div className="flex items-center gap-2">
+        <span id="body-picker-label" className="font-jua text-[16px]">내 체형</span>
+        {body !== 'none' && hint && <span className="truncate font-gaegu text-[15px] font-bold text-ink-soft">{hint}</span>}
+      </div>
+      {/* 칩은 젤리 대신 납작한 스티커: 위의 상품·브랜드 탭(젤리)과 층을 구분한다. 옆으로 넘겨 보는 한 줄 */}
+      <div role="radiogroup" aria-labelledby="body-picker-label" className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1.5 pt-0.5 [scrollbar-width:none]">
+        {OPTIONS.map(([id, label, optHint], i) => (
+          <button key={id} type="button" role="radio" aria-checked={body === id} title={optHint} onClick={() => onChange(id)}
+            style={{ rotate: ['-2deg', '1.5deg', '-1deg', '2deg'][i] }}
+            className={`min-h-[44px] shrink-0 rounded-full border-[3px] px-4 font-jua text-[15px] transition-transform focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ink ${body === id
+              ? (id === 'none' ? 'border-ink bg-white text-ink shadow-[0_3px_0_var(--ink)]' : 'border-white bg-lime-soft text-lime-ink shadow-[0_0_0_2px_var(--lime-ink),0_4px_0_2px_var(--lime-ink)]')
+              : 'border-dashed border-ink/40 bg-white/70 text-ink hover:-translate-y-0.5'}`}
           >
             {label}
           </button>
         ))}
       </div>
-      <p className="text-[11.5px] text-ink/50">체형은 새 대화부터 반영돼요. 추천 순서와 이유만 바뀌고, 빼는 상품은 없어요.</p>
+      <p className="font-gaegu text-[15px] font-bold leading-snug text-ink-soft">체형은 새 대화부터 반영돼요. 추천 순서와 이유만 바뀌고, 빼는 상품은 없어요.</p>
     </div>
   )
 }
 
-/** 상품 카드 배지: '잘 맞음'일 때만 보인다 ('피하면 좋음'은 이유 문장으로만 알린다) */
-export function BodyBadge({ body }: { body?: { level: 'good' | 'avoid', type: string } | null }) {
+/** 상품 카드 배지: '잘 맞음'일 때만 보인다 ('피하면 좋음'은 이유 문장으로만 알린다). 사진 왼쪽 아래에 붙이는 라임 스티커 알약 */
+export function BodyBadge({ body, className = '' }: { body?: { level: 'good' | 'avoid', type: string } | null, className?: string }) {
   if (!body || body.level !== 'good')
     return null
   const name = BODY_LABEL[body.type as keyof typeof BODY_LABEL]
   if (!name)
     return null
   return (
-    <span className="inline-flex w-fit items-center rounded-full border-2 border-white bg-[#DDF7C6] px-2.5 py-0.5 text-[11.5px] text-[#1F4A12] shadow-[0_2px_0_rgba(31,74,18,.18)]">
+    <span className={`inline-flex w-fit rotate-[-3deg] items-center whitespace-nowrap rounded-full border-[3px] border-white bg-lime-soft px-2.5 py-0.5 font-jua text-[13px] leading-tight text-lime-ink shadow-[0_3px_0_rgba(31,74,18,.25)] ${className}`}>
       {name} 잘 맞음
     </span>
   )

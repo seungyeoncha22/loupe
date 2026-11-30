@@ -9,7 +9,7 @@
 :root{
   --paper:#FFF6EC; --sheet:#FFFDF8; --ink:#2B1B24; --ink-soft:#5C3A48;
   --pink:#E94B8A; --pink-deep:#A8235A; --pink-felt:#FF8DC0; --pink-soft:#FFD1E6;
-  --sky:#5AB4EE; --sky-deep:#2D7FB8; --sky-soft:#CDEBFF;
+  --sky:#5AB4EE; --sky-deep:#2A77AE; --sky-soft:#CDEBFF;
   --lemon:#FFE66D; --lemon-deep:#E0B93A; --lime-soft:#DDF7C6; --lime-ink:#1F4A12;
   --felt-brown:#8A5544;
 }
@@ -53,7 +53,7 @@ const bubbles = Rubik_Bubbles({ weight: '400', subsets: ['latin'], variable: '--
 }
 .jelly:active{ transform:translateY(3px); box-shadow:0 3px 0 var(--jd), inset 0 8px 10px rgba(255,255,255,.45), inset 0 -8px 12px rgba(0,0,0,.08); }
 .jelly:focus-visible{ outline:3px solid var(--ink); outline-offset:3px; }
-.jelly--sky{ --j:var(--sky); --jd:var(--sky-deep); }
+.jelly--sky{ --j:var(--sky-deep); --jd:#1E5C87; }  /* 흰 글자 대비 4.83:1 (--sky는 2.3:1) */
 .jelly--soft{ --j:var(--sky-soft); --jd:#7FBFE6; color:var(--ink); }  /* 밝은 바탕엔 잉크 글자 */
 .jelly--lemon{ --j:var(--lemon); --jd:var(--lemon-deep); color:var(--ink); }
 .jelly--round{ width:48px; height:48px; padding:0; display:grid; place-items:center; }  /* 하트·보내기 */
@@ -180,7 +180,7 @@ import { RoughNotation, RoughNotationGroup } from 'react-rough-notation'
 
 `web/app/styles/globals.css`의 `@layer components`(유틸리티로 덮어쓸 수 있게 components 층에 둔다):
 - 젤리 변형: `.jelly--white`(흰 바탕 + 잉크 테두리, 보조 버튼), `.jelly--lime`, `.jelly--sm`(높이 44px 유지, 패딩만 줄임).
-  `.jelly--sky`는 흰 글자 대비 4.5:1을 위해 면을 `--sky-deep`으로 칠한다.
+  `.jelly--sky`는 흰 글자 대비를 높이려고 면을 `--sky-deep`으로 칠한다 (4.83:1).
 - `.note`: 노트 페이지 카드(시트 바탕 + 3px 잉크 외곽선 + 22px 둥글기 + 오프셋 그림자). 브랜드 카드·패널·확인창.
 - 바탕 무늬: `.bg-grid`(분홍 모눈, 앱 바탕), `.bg-lines`(줄노트), `.bg-dots`(땡땡이).
 - `.tape--pink` `.tape--sky` `.tape--dots`, `.sticker--lemon` `.sticker--pink`, `.anim-twinkle` `.anim-bob`.

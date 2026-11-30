@@ -1,5 +1,6 @@
 'use client'
 import { createContext, useContext } from 'react'
+import type { OutfitPayload } from './payload'
 
 /** 브랜드 저장 버튼이 넘기는 브랜드 정보 */
 export interface SaveableBrand { ko: string, en: string, url: string, tags: string[] }
@@ -15,6 +16,10 @@ export interface FashionContextValue {
   savedBrands: Set<string>
   /** 브랜드 저장/저장 취소 */
   toggleBrand: (brand: SaveableBrand) => void
+  /** 취향 보드에 저장한 코디 id (outfitId) */
+  savedOutfits: Set<string>
+  /** 코디 저장/저장 취소 */
+  toggleOutfit: (outfit: OutfitPayload) => void
 }
 
 export const FashionContext = createContext<FashionContextValue>({
@@ -24,6 +29,8 @@ export const FashionContext = createContext<FashionContextValue>({
   isResponding: false,
   savedBrands: new Set(),
   toggleBrand: () => {},
+  savedOutfits: new Set(),
+  toggleOutfit: () => {},
 })
 
 export const useFashion = () => useContext(FashionContext)

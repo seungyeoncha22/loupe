@@ -127,6 +127,8 @@ interface IOtherOptions {
   onError?: IOnError
   onCompleted?: IOnCompleted // for stream
   getAbortController?: (abortController: AbortController) => void
+  /** true면 오류를 토스트로 띄우지 않는다 (부르는 쪽이 onError로 직접 보여 줄 때) */
+  silent?: boolean
   onWorkflowStarted?: IOnWorkflowStarted
   onWorkflowFinished?: IOnWorkflowFinished
   onNodeStarted?: IOnNodeStarted
@@ -182,7 +184,8 @@ const handleStream = (
               })
               return
             }
-            if (bufferObj.status === 400 || !bufferObj.event) {
+            // Dify는 실행 중 오류를 event: "error"로 보낸다 (status가 400이 아닐 때도 있다)
+            if (bufferObj.event === 'error' || bufferObj.status === 400 || !bufferObj.event) {
               onData('', false, {
                 conversationId: undefined,
                 messageId: '',
@@ -241,6 +244,14 @@ const handleStream = (
         return
       }
       if (!hasError) { read() }
+    }).catch((e: unknown) => {
+      // 읽는 중 연결이 끊기거나 중단(abort)됐을 때
+      onData('', false, {
+        conversationId: undefined,
+        messageId: '',
+        errorMessage: `${e}`,
+      })
+      onCompleted?.(true)
     })
   }
   read()
@@ -368,10 +379,15 @@ export const ssePost = (
     onNodeStarted,
     onNodeFinished,
     onError,
+    getAbortController,
+    silent,
   }: IOtherOptions,
 ) => {
+  const abortController = new AbortController()
+  getAbortController?.(abortController)
   const options = Object.assign({}, baseOptions, {
     method: 'POST',
+    signal: abortController.signal,
   }, fetchOptions)
 
   const urlPrefix = API_PREFIX
@@ -383,18 +399,20 @@ export const ssePost = (
   globalThis.fetch(urlWithPrefix, options)
     .then((res: any) => {
       if (!/^(2|3)\d{2}$/.test(res.status)) {
-        // eslint-disable-next-line no-new
-        new Promise(() => {
-          res.json().then((data: any) => {
-            Toast.notify({ type: 'error', message: data.message || 'Server Error' })
-          })
+        // 서버가 준 원래 메시지를 onError로 넘긴다 (JSON이 아니면 상태 코드만)
+        res.json().catch(() => ({})).then((data: any) => {
+          const message = data?.message || `Server Error (HTTP ${res.status})`
+          if (!silent)
+            Toast.notify({ type: 'error', message })
+          onError?.(message, data?.code)
         })
-        onError?.('Server Error')
         return
       }
       return handleStream(res, (str: string, isFirstMessage: boolean, moreInfo: IOnDataMoreInfo) => {
         if (moreInfo.errorMessage) {
-          Toast.notify({ type: 'error', message: moreInfo.errorMessage })
+          if (!silent)
+            Toast.notify({ type: 'error', message: moreInfo.errorMessage })
+          onError?.(moreInfo.errorMessage, moreInfo.errorCode)
           return
         }
         onData?.(str, isFirstMessage, moreInfo)
@@ -403,8 +421,9 @@ export const ssePost = (
       }, onThought, onMessageEnd, onMessageReplace, onFile, onWorkflowStarted, onWorkflowFinished, onNodeStarted, onNodeFinished)
     })
     .catch((e) => {
-      Toast.notify({ type: 'error', message: e })
-      onError?.(e)
+      if (!silent)
+        Toast.notify({ type: 'error', message: `${e}` })
+      onError?.(`${e}`)
     })
 }
 

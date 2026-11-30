@@ -1,6 +1,7 @@
 import 'server-only'
 import { v4 } from 'uuid'
 import answers from '@/mock/answers.json'
+import outfits from '@/mock/outfits.json'
 
 /**
  * DIFY_MOCK=1 일 때 쓰는 가짜 Dify 클라이언트 (개발·화면 확인용).
@@ -11,10 +12,12 @@ type Fixture = { name: string, answer: string }
 type Message = { id: string, conversation_id: string, query: string, answer: string, created_at: number, feedback: null, message_files: [], retriever_resources: [], agent_thoughts: [] }
 
 const fixtures = answers as Fixture[]
+// 코디 워크플로는 개발 중이라, 수집한 실제 상품으로 화면 확인용 코디 3개를 만들어 두었다 (mock/outfits.json)
+const outfitFixtures = outfits as Fixture[]
 const byName = (name: string) => fixtures.find(f => f.name === name)?.answer ?? ''
-const conversations = new Map<string, { id: string, name: string, created_at: number, messages: Message[], next: number, ratings: Record<string, number> }>()
+const conversations = new Map<string, { id: string, name: string, created_at: number, messages: Message[], next: number, outfit?: number, ratings: Record<string, number> }>()
 
-function pickAnswer(query: string, conv: { next: number, ratings: Record<string, number> }) {
+function pickAnswer(query: string, conv: { next: number, outfit?: number, ratings: Record<string, number> }) {
   const rating = query.match(/(\d+)\s*번\s*(좋아|별로|취소)(?:\s*#([0-9a-z]{4}))?/)
   if (rating) {
     if (rating[3] && rating[2] === '취소')
@@ -22,6 +25,11 @@ function pickAnswer(query: string, conv: { next: number, ratings: Record<string,
     else if (rating[3])
       conv.ratings[rating[3]] = rating[2] === '좋아' ? 1 : -1
     return `✓\n\n<!--fashion-ui ${JSON.stringify({ type: 'rating', ratings: conv.ratings, v: 1 })} -->`
+  }
+  // 코디 요청 ("... [코디:code]", "다른 조합으로 다시 짜줘"): 기준 상의 → 기준 원피스 → 기준 없음 순서로 돌려 준다
+  if (/\[코디:|코디/.test(query)) {
+    conv.outfit = ((conv.outfit ?? -1) + 1) % outfitFixtures.length
+    return outfitFixtures[conv.outfit].answer
   }
   if (/비슷한\s*브랜드|같은\s*브랜드/.test(query))
     return /코이세이오|coyseio/i.test(query) ? byName('유사 브랜드') : byName('없는 브랜드(텍스트만)')

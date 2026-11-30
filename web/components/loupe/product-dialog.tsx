@@ -50,7 +50,7 @@ export function ProductDialog({ product, onClose, onRemove }: { product: DialogP
             {onRemove
               ? (
                 <FashionContext.Provider value={{ ...fashion, ratings: { [product.code]: 1 }, rate: (_n, _c, v) => v !== 1 && onRemove() }}>
-                  <ProductCard item={{ ...product, n: product.n ?? 0 }} tilt={1} />
+                  <ProductCard item={{ ...product, n: product.n ?? 0 }} tilt={1} outfit={false} />
                 </FashionContext.Provider>
               )
               : <ProductCard item={{ ...product, n: product.n ?? 0 }} tilt={1} />}

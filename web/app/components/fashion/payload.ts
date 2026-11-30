@@ -84,7 +84,83 @@ export interface NoMatchPayload {
   text: string
 }
 
-export type FashionPayload = ProductsPayload | BrandsPayload | RatingPayload | NoMatchPayload
+/** 코디 칸. 모자는 데이터에선 따로 오지만 취향 보드에선 액세서리 안의 한 칸이다 */
+export const OUTFIT_SLOTS = ['상의', '하의', '아우터', '원피스', '신발', '가방', '액세서리', '모자'] as const
+export type OutfitSlot = typeof OUTFIT_SLOTS[number]
+
+export interface OutfitItem extends ProductCardData {
+  slot: OutfitSlot
+  /** 코디의 기준 상품 (사용자가 "이걸로 코디 짜기"를 누른 상품). 기준 없는 코디면 모두 false */
+  anchor: boolean
+}
+
+/** 코디 (워크플로 "코디" 노드). anchor_code가 없으면 기준 없이 처음부터 짠 코디 */
+export interface OutfitPayload {
+  v: 1
+  type: 'outfit'
+  title: string
+  intro: string
+  anchor_code: string | null
+  items: OutfitItem[]
+  /** 손글씨 메모. **단어**로 감싼 첫 부분에 형광펜을 칠한다 */
+  tip: string
+  /** 코디 전체의 체형 메모 (체형을 골랐을 때만). { type, reason } 또는 자유 문장. v6.2는 체형 키만("wave") 보내며, 그때는 reason이 빈 { type } */
+  body: { type: string, reason: string } | string | null
+}
+
+export type FashionPayload = ProductsPayload | BrandsPayload | RatingPayload | NoMatchPayload | OutfitPayload
+
+const str = (v: unknown) => (typeof v === 'string' ? v : typeof v === 'number' ? String(v) : '')
+
+/**
+ * 코디 블록을 화면에서 쓰는 모양으로 다듬는다. 모르는 필드는 버리고, 빠진 필드는 빈 값으로 채운다.
+ * code나 name이 없는 항목은 뺀다 (좋아요·평가에 code가 필요하다). 쓸 항목이 하나도 없으면 null.
+ */
+export function parseOutfit(raw: any): OutfitPayload | null {
+  if (!raw || typeof raw !== 'object')
+    return null
+  const anchorCode = str(raw.anchor_code) || null
+  const items: OutfitItem[] = (Array.isArray(raw.items) ? raw.items : [])
+    .filter((it: any) => it && typeof it === 'object' && str(it.code) && str(it.name))
+    .map((it: any, i: number): OutfitItem => {
+      const slot = (OUTFIT_SLOTS as readonly string[]).includes(it.slot) ? it.slot as OutfitSlot : (OUTFIT_SLOTS as readonly string[]).includes(it.category) ? it.category as OutfitSlot : '액세서리'
+      const body = it.body && typeof it.body === 'object' && (it.body.level === 'good' || it.body.level === 'avoid')
+        ? { level: it.body.level, type: str(it.body.type), reason: str(it.body.reason) } as const
+        : null
+      return {
+        n: typeof it.n === 'number' ? it.n : i + 1,
+        code: str(it.code),
+        name: str(it.name),
+        brand: str(it.brand),
+        price: str(it.price),
+        image: str(it.image),
+        url: str(it.url),
+        reason: str(it.reason) || undefined,
+        style: str(it.style) || undefined,
+        category: str(it.category) || slot,
+        domain: str(it.domain) || undefined,
+        body,
+        slot,
+        anchor: it.anchor === true || (!!anchorCode && str(it.code) === anchorCode),
+      }
+    })
+  if (!items.length)
+    return null
+  const BODY_KEYS = ['straight', 'wave', 'natural']
+  const body = raw.body && typeof raw.body === 'object'
+    ? (str(raw.body.reason) || BODY_KEYS.includes(raw.body.type) ? { type: str(raw.body.type), reason: str(raw.body.reason) } : null)
+    : BODY_KEYS.includes(raw.body) ? { type: raw.body as string, reason: '' } : str(raw.body) || null
+  return {
+    v: 1,
+    type: 'outfit',
+    title: str(raw.title) || '오늘의 코디',
+    intro: str(raw.intro),
+    anchor_code: items.some(it => it.anchor) ? anchorCode ?? items.find(it => it.anchor)!.code : null,
+    items,
+    tip: str(raw.tip),
+    body,
+  }
+}
 
 const MARKER = '<!--fashion-ui '
 const BLOCK_RE = /<!--fashion-ui (\{[\s\S]*\}) -->\s*$/
@@ -99,8 +175,11 @@ export function splitPayload(content: string): { text: string, payload: FashionP
   if (!m)
     return { text, payload: null }
   try {
-    const payload = JSON.parse(m[1]) as FashionPayload
-    return { text, payload: payload?.v === 1 ? payload : null }
+    const payload = JSON.parse(m[1])
+    // 코디는 필드를 하나씩 확인해 다듬는다 (워크플로 개발 중이라 v가 빠지거나 필드가 늘 수 있다)
+    if (payload?.type === 'outfit')
+      return { text, payload: parseOutfit(payload) }
+    return { text, payload: payload?.v === 1 ? payload as FashionPayload : null }
   }
   catch {
     return { text, payload: null }
@@ -115,3 +194,10 @@ export const RATING_BUTTON_RE = /^\d+번 (좋아|별로|취소) #[0-9a-z]{4}$/
 export const brandSaveMessage = (domain: string, save: boolean) => `브랜드 저장${save ? '' : ' 취소'} @${domain}`
 export const BRAND_SAVE_RE = /^브랜드 저장( 취소)? @[0-9a-z.-]+$/
 export const NEXT_MESSAGE = '다음 추천 보기'
+
+/** 코디 요청 메시지. 워크플로는 [코디:code]로 기준 상품을 찾고, 화면의 사용자 말풍선에서는 이 꼬리표를 숨긴다 */
+export const outfitMessage = (code: string) => `이 상품으로 코디 짜줘 [코디:${code}]`
+/** "다른 조합 보기": 같은 기준으로 다시. 기준 없는 코디면 꼬리표 없이 보낸다 */
+export const outfitAgainMessage = (anchorCode: string | null) => anchorCode ? `같은 기준으로 다른 조합으로 다시 짜줘 [코디:${anchorCode}]` : '다른 조합으로 코디 다시 짜줘'
+export const OUTFIT_TAG_RE = /\s*\[코디:[^\]]*\]/g
+export const stripOutfitTag = (text: string) => text.replace(OUTFIT_TAG_RE, '').trim()

@@ -12,6 +12,8 @@ export interface LoupeMessage {
   role: 'user' | 'assistant'
   text: string
   pending?: boolean
+  /** 답을 못 받음 (Dify 오류 이벤트, HTTP 오류, 빈 답변, 60초 무응답). 화면은 안내 말풍선 + 다시 보내기 */
+  error?: boolean
 }
 
 const STORAGE_KEY = `loupe:conversation:${APP_ID}`
@@ -19,6 +21,8 @@ const HISTORY_PAGE = 100
 const HISTORY_MAX_PAGES = 10
 
 const noop = () => {}
+/** 이 시간 동안 스트림에서 아무 이벤트도 오지 않으면 실패로 본다 (노드 진행 이벤트가 오면 다시 잰다) */
+const IDLE_TIMEOUT_MS = 60_000
 
 function readStored() {
   try {
@@ -109,52 +113,101 @@ export function useLoupeChat(getInputs?: () => Record<string, string>) {
     const answerId = `a-${stamp}`
     setMessages(prev => [...prev, { id: `q-${stamp}`, role: 'user', text }, { id: answerId, role: 'assistant', text: '', pending: true }])
     // 상태 갱신 함수는 순수해야 한다 (개발 모드 StrictMode는 두 번 실행한다). 메시지는 끝까지 로컬 id(answerId)로 찾는다
-    const finish = () => {
+    // 끝내기(완료·실패)는 한 번만: 오류 뒤에 완료 콜백이 또 오거나, 시간 초과 뒤 늦게 온 응답은 무시한다
+    let settled = false
+    let received = ''
+    let abort: AbortController | null = null
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const release = () => {
+      clearTimeout(timer)
       respondingRef.current = false
       setResponding(false)
-      setMessages(prev => prev.map(m => m.id === answerId ? { ...m, pending: false } : m))
       const next = queueRef.current.shift()
       if (next)
         setTimeout(() => sendRef.current(next, { queue: true }), 0)
     }
+    const fail = (reason: string, code?: string) => {
+      if (settled)
+        return
+      settled = true
+      abort?.abort()
+      console.error('[loupe] 답변을 받지 못했어요:', reason, code ? `(${code})` : '', { query: text, conversationId: convRef.current })
+      setMessages(prev => prev.map(m => m.id === answerId ? { ...m, pending: false, error: true } : m))
+      release()
+      // 저장된 대화가 Dify에 더 없으면(지워짐 등) 다음 메시지는 새 대화로 시작한다
+      const cid = convRef.current
+      if (cid) {
+        fetch(`/api/messages?conversation_id=${encodeURIComponent(cid)}&limit=1`).then((res) => {
+          if (!res.ok && convRef.current === cid) {
+            convRef.current = null
+            writeStored(null)
+            setConversationId(null)
+          }
+        }).catch(noop)
+      }
+    }
+    const finish = () => {
+      if (settled)
+        return
+      if (!received.trim()) {
+        fail('응답 스트림이 답변 없이 끝났어요')
+        return
+      }
+      settled = true
+      setMessages(prev => prev.map(m => m.id === answerId ? { ...m, pending: false } : m))
+      release()
+    }
+    const alive = () => {
+      if (settled)
+        return
+      clearTimeout(timer)
+      timer = setTimeout(() => fail(`${IDLE_TIMEOUT_MS / 1000}초 동안 응답이 없어요`), IDLE_TIMEOUT_MS)
+    }
+    alive()
     const inputs = convRef.current ? {} : (inputsRef.current?.() ?? {})
     sendChatMessage({ inputs, query: text, conversation_id: convRef.current }, {
+      silent: true, // 원래 오류는 콘솔로, 화면은 loupe 말풍선으로
+      getAbortController: (c) => { abort = c },
       onData: (chunk, _first, { conversationId: cid }) => {
+        if (settled)
+          return
+        alive()
         if (cid && cid !== convRef.current) {
           convRef.current = cid
           setConversationId(cid)
           writeStored(cid)
         }
+        received += chunk
         setMessages(prev => prev.map(m => m.id === answerId ? { ...m, text: m.text + chunk } : m))
       },
       onCompleted: finish,
-      onError: () => {
-        setMessages(prev => prev.map(m => m.id === answerId && !m.text ? { ...m, text: '연결이 잠시 불안정해요. 다시 한 번 말씀해 주세요.' } : m))
-        finish()
-        // 저장된 대화가 Dify에 더 없으면(지워짐 등) 다음 메시지는 새 대화로 시작한다
-        const cid = convRef.current
-        if (cid) {
-          fetch(`/api/messages?conversation_id=${encodeURIComponent(cid)}&limit=1`).then((res) => {
-            if (!res.ok && convRef.current === cid) {
-              convRef.current = null
-              writeStored(null)
-              setConversationId(null)
-            }
-          }).catch(noop)
-        }
-      },
-      onMessageEnd: noop,
+      onError: fail,
+      onMessageEnd: alive,
       onMessageReplace: noop,
-      onThought: noop,
+      onThought: alive,
       onFile: noop,
-      onWorkflowStarted: noop,
-      onNodeStarted: noop,
-      onNodeFinished: noop,
-      onWorkflowFinished: noop,
+      onWorkflowStarted: alive,
+      onNodeStarted: alive,
+      onNodeFinished: alive,
+      onWorkflowFinished: alive,
     })
   }, [])
   const sendRef = useRef(send)
   sendRef.current = send
+
+  /** 실패한 답변의 질문을 다시 보낸다: 실패한 질문·답변 한 쌍을 지우고 같은 질문으로 새로 보낸다 */
+  const retry = useCallback((answerId: string) => {
+    if (respondingRef.current)
+      return
+    const i = messagesRef.current.findIndex(m => m.id === answerId)
+    const q = messagesRef.current[i - 1]
+    if (i < 1 || q?.role !== 'user')
+      return
+    setMessages(prev => prev.filter(m => m.id !== answerId && m.id !== q.id))
+    sendRef.current(q.text)
+  }, [])
+  const messagesRef = useRef(messages)
+  messagesRef.current = messages
 
   const reset = useCallback(() => {
     if (respondingRef.current)
@@ -166,5 +219,5 @@ export function useLoupeChat(getInputs?: () => Record<string, string>) {
     setMessages([])
   }, [])
 
-  return { conversationId, messages, responding, restoring, send, reset }
+  return { conversationId, messages, responding, restoring, send, retry, reset }
 }

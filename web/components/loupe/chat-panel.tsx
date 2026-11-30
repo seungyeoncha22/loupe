@@ -1,10 +1,11 @@
 'use client'
-import { ArrowUp } from 'lucide-react'
+import { ArrowUp, RotateCcw } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import StreamdownMarkdown from '@/app/components/base/streamdown-markdown'
 import { BrandAnswer } from '@/app/components/fashion/brand-answer'
 import { ProductAnswer } from '@/app/components/fashion/product-answer'
 import { NoMatchAnswer } from '@/app/components/fashion/no-match-answer'
+import { OutfitAnswer } from '@/app/components/fashion/outfit-answer'
 import type { ParsedMessage } from './derive'
 import { FeltLoupe, tiltOf } from './felt'
 
@@ -18,7 +19,20 @@ function Pending() {
   )
 }
 
-function Message({ m }: { m: ParsedMessage }) {
+/** 답을 못 받았을 때 (오류·시간 초과). 원래 오류는 콘솔에만 남기고, 화면엔 짧은 안내와 다시 보내기 */
+function FailedAnswer({ onRetry, disabled }: { onRetry: () => void, disabled: boolean }) {
+  return (
+    <div className="bubble-bot max-w-[92%] space-y-3 text-[15px] leading-relaxed" role="alert">
+      <p>지금 답을 가져오지 못했어요. 잠시 후 다시 보내 주세요.</p>
+      <button type="button" onClick={onRetry} disabled={disabled} className="jelly jelly--sky jelly--sm">
+        <RotateCcw className="h-4 w-4" strokeWidth={2.75} strokeLinecap="round" />
+        다시 보내기
+      </button>
+    </div>
+  )
+}
+
+function Message({ m, onRetry, responding, annotate }: { m: ParsedMessage, onRetry: (id: string) => void, responding: boolean, /** 손그림 강조를 켤 메시지 (가장 최근 코디) */ annotate: boolean }) {
   if (m.role === 'user') {
     return (
       <div className="flex justify-end">
@@ -26,11 +40,15 @@ function Message({ m }: { m: ParsedMessage }) {
       </div>
     )
   }
+  if (m.error)
+    return <FailedAnswer onRetry={() => onRetry(m.id)} disabled={responding} />
   const p = m.payload
   if (p?.type === 'products')
     return <ProductAnswer data={p} />
   if (p?.type === 'brands')
     return <BrandAnswer data={p} />
+  if (p?.type === 'outfit')
+    return <OutfitAnswer data={p} annotate={annotate} />
   if (p?.type === 'no_match')
     return <NoMatchAnswer data={p} body={m.body} />
   // 응답 중에는 데이터 블록이 오기 전 마크다운이 잠깐 보이지 않게 로딩만 표시
@@ -43,11 +61,13 @@ function Message({ m }: { m: ParsedMessage }) {
   )
 }
 
-export function ChatPanel({ messages, responding, restoring, onSend }: {
+export function ChatPanel({ messages, responding, restoring, onSend, onRetry }: {
   messages: ParsedMessage[]
   responding: boolean
   restoring: boolean
   onSend: (text: string) => void
+  /** 실패한 답변(id)의 질문을 다시 보낸다 */
+  onRetry: (answerId: string) => void
 }) {
   const [draft, setDraft] = useState('')
   const listRef = useRef<HTMLDivElement>(null)
@@ -57,7 +77,10 @@ export function ChatPanel({ messages, responding, restoring, onSend }: {
     const el = listRef.current
     if (el)
       el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' })
-  }, [messages.length, messages[messages.length - 1]?.pending])
+  }, [messages.length, messages[messages.length - 1]?.pending, messages[messages.length - 1]?.error])
+
+  // 손그림 강조는 한 화면 3개 이하라 가장 최근 코디 하나에만 (기준 동그라미 + 메모 형광펜 = 2개)
+  const latestOutfit = [...messages].reverse().find(m => m.payload?.type === 'outfit')?.id
 
   const submit = () => {
     if (!draft.trim() || responding)
@@ -68,7 +91,7 @@ export function ChatPanel({ messages, responding, restoring, onSend }: {
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div ref={listRef} className="min-h-0 flex-1 space-y-7 overflow-y-auto overscroll-contain px-4 pb-6 pt-6 sm:px-5">
+      <div ref={listRef} className="min-h-0 flex-1 space-y-7 overflow-y-auto overscroll-contain [scrollbar-gutter:stable] px-4 pb-6 pt-6 sm:px-5">
         {!restoring && messages.length === 0 && (
           <div className="flex h-full flex-col justify-end gap-5 pb-4">
             <FeltLoupe size={64} className="rotate-[-6deg]" />
@@ -89,7 +112,7 @@ export function ChatPanel({ messages, responding, restoring, onSend }: {
             </div>
           </div>
         )}
-        {messages.map(m => <Message key={m.id} m={m} />)}
+        {messages.map(m => <Message key={m.id} m={m} onRetry={onRetry} responding={responding} annotate={m.id === latestOutfit} />)}
       </div>
       {/* 입력창은 기울이지 않는다 */}
       <form
