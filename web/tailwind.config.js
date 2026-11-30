@@ -1,3 +1,5 @@
+const tok = name => `color-mix(in srgb, var(--${name}) calc(<alpha-value> * 100%), transparent)`
+
 /** @type {import('tailwindcss').Config} */
 module.exports = {
   content: [
@@ -8,8 +10,11 @@ module.exports = {
     typography: require('./typography'),
     extend: {
       fontFamily: {
-        serif: ['var(--font-serif)', 'Georgia', 'serif'],
-        sans: ['"Pretendard Variable"', 'Pretendard', 'system-ui', 'sans-serif'],
+        jua: ['var(--font-jua)', 'system-ui', 'sans-serif'],
+        gaegu: ['var(--font-gaegu)', 'cursive'],
+        body: ['var(--font-gowun)', 'system-ui', 'sans-serif'],
+        bubble: ['var(--font-bubbles)', 'var(--font-jua)', 'sans-serif'],
+        sans: ['var(--font-gowun)', '"Pretendard Variable"', 'system-ui', 'sans-serif'],
       },
       colors: {
         gray: {
@@ -23,10 +28,15 @@ module.exports = {
           800: '#1F2A37',
           900: '#111928',
         },
-        // loupe 색 세 가지
-        paper: 'hsl(var(--paper))',
-        ink: 'hsl(var(--ink))',
-        brass: 'hsl(var(--brass))',
+        // loupe 토큰 (app/styles/globals.css :root와 같은 이름). text-ink/60 같은 투명도도 쓸 수 있게 color-mix로 감싼다
+        paper: tok('paper'),
+        sheet: tok('sheet'),
+        ink: { DEFAULT: tok('ink'), soft: tok('ink-soft') },
+        pink: { DEFAULT: tok('pink'), deep: tok('pink-deep'), felt: tok('pink-felt'), soft: tok('pink-soft') },
+        sky: { DEFAULT: tok('sky'), deep: tok('sky-deep'), soft: tok('sky-soft') },
+        lemon: { DEFAULT: tok('lemon'), deep: tok('lemon-deep') },
+        lime: { soft: tok('lime-soft'), ink: tok('lime-ink') },
+        felt: tok('felt-brown'),
         // shadcn/ui 토큰 (app/styles/globals.css의 CSS 변수). 기존 primary 단계(50~700)는 그대로 둔다
         border: 'hsl(var(--border))',
         input: 'hsl(var(--input))',

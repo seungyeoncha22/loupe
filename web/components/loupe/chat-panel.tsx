@@ -6,13 +6,14 @@ import { BrandAnswer } from '@/app/components/fashion/brand-answer'
 import { ProductAnswer } from '@/app/components/fashion/product-answer'
 import { NoMatchAnswer } from '@/app/components/fashion/no-match-answer'
 import type { ParsedMessage } from './derive'
+import { FeltLoupe, tiltOf } from './felt'
 
 const SUGGESTIONS = ['빈티지한 아우터 추천해줘', '코이세이오랑 비슷한 브랜드', '페미닌한 브랜드 뭐 있어?']
 
 function Pending() {
   return (
-    <div className="flex items-center gap-1.5 py-2" aria-label="답변을 찾는 중">
-      {[0, 1, 2].map(i => <span key={i} className="h-1.5 w-1.5 animate-pulse rounded-full bg-ink/40" style={{ animationDelay: `${i * 160}ms` }} />)}
+    <div className="bubble-bot inline-flex items-center gap-1.5" role="status" aria-label="답변을 찾는 중">
+      {[0, 1, 2].map(i => <span key={i} className="h-2.5 w-2.5 rounded-full bg-pink [animation:hop_1s_ease-in-out_infinite]" style={{ animationDelay: `${i * 160}ms` }} />)}
     </div>
   )
 }
@@ -21,7 +22,7 @@ function Message({ m }: { m: ParsedMessage }) {
   if (m.role === 'user') {
     return (
       <div className="flex justify-end">
-        <p className="max-w-[85%] rounded-[18px] rounded-br-[4px] bg-ink px-4 py-2.5 text-[14px] leading-relaxed text-paper">{m.text}</p>
+        <p className="bubble-me max-w-[85%] text-[15px] leading-relaxed">{m.text}</p>
       </div>
     )
   }
@@ -36,7 +37,7 @@ function Message({ m }: { m: ParsedMessage }) {
   if (m.pending || !m.body)
     return <Pending />
   return (
-    <div className="max-w-[92%] text-[14px] leading-relaxed [&_p]:my-1">
+    <div className="bubble-bot max-w-[92%] text-[15px] leading-relaxed [&_p]:my-1">
       <StreamdownMarkdown content={m.body} />
     </div>
   )
@@ -67,18 +68,21 @@ export function ChatPanel({ messages, responding, restoring, onSend }: {
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div ref={listRef} className="min-h-0 flex-1 space-y-7 overflow-y-auto overscroll-contain px-5 pb-6 pt-6">
+      <div ref={listRef} className="min-h-0 flex-1 space-y-7 overflow-y-auto overscroll-contain px-4 pb-6 pt-6 sm:px-5">
         {!restoring && messages.length === 0 && (
           <div className="flex h-full flex-col justify-end gap-5 pb-4">
-            <p className="font-serif text-4xl leading-[1.05]">
+            <FeltLoupe size={64} className="rotate-[-6deg]" />
+            <p className="font-jua text-[32px] leading-[1.15]">
               무엇을
               <br />
-              <span className="italic">들여다볼까요?</span>
+              디깅해 볼까요?
             </p>
-            <p className="text-[13px] leading-relaxed text-ink/60">원하는 옷이나 좋아하는 스타일, 브랜드를 말해 주세요. 좋아요를 누를수록 취향 지도가 채워져요.</p>
-            <div className="flex flex-wrap gap-2">
-              {SUGGESTIONS.map(s => (
-                <button key={s} type="button" onClick={() => onSend(s)} className="rounded-full border border-ink/25 px-3.5 py-1.5 text-[12.5px] transition-colors hover:border-ink hover:bg-ink hover:text-paper">
+            <p className="font-gaegu text-[18px] font-bold leading-relaxed text-ink-soft">원하는 옷이나 좋아하는 스타일, 브랜드를 말해 주세요. 좋아요를 누를수록 취향 보드가 채워져요.</p>
+            <div className="flex flex-wrap gap-3">
+              {SUGGESTIONS.map((s, i) => (
+                <button key={s} type="button" onClick={() => onSend(s)} style={{ rotate: tiltOf(i + 1) }}
+                  className="sticker min-h-[44px] text-[16px] transition-transform hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-ink"
+                >
                   {s}
                 </button>
               ))}
@@ -87,14 +91,15 @@ export function ChatPanel({ messages, responding, restoring, onSend }: {
         )}
         {messages.map(m => <Message key={m.id} m={m} />)}
       </div>
+      {/* 입력창은 기울이지 않는다 */}
       <form
-        className="border-t border-ink/10 p-3"
+        className="border-t-[3px] border-ink bg-sheet p-3"
         onSubmit={(e) => {
           e.preventDefault()
           submit()
         }}
       >
-        <div className="flex items-end gap-2 rounded-[22px] border border-ink/20 bg-card px-4 py-2 focus-within:border-ink">
+        <div className="flex items-end gap-2 rounded-[26px] border-[3px] border-ink bg-white py-1.5 pl-4 pr-1.5 focus-within:shadow-[0_0_0_3px_var(--pink-soft)]">
           <textarea
             value={draft}
             rows={1}
@@ -109,10 +114,10 @@ export function ChatPanel({ messages, responding, restoring, onSend }: {
                 submit()
               }
             }}
-            className="max-h-32 min-h-[28px] flex-1 resize-none bg-transparent py-1 text-[14px] leading-relaxed outline-none placeholder:text-ink/35"
+            className="max-h-32 min-h-[44px] flex-1 resize-none bg-transparent py-2.5 text-[16px] leading-relaxed outline-none placeholder:text-ink-soft/70"
           />
-          <button type="submit" aria-label="보내기" disabled={!draft.trim() || responding} className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-ink text-paper transition-opacity disabled:opacity-25">
-            <ArrowUp className="h-4 w-4" strokeWidth={1.75} />
+          <button type="submit" aria-label="보내기" disabled={!draft.trim() || responding} className="jelly jelly--round jelly--sm shrink-0">
+            <ArrowUp className="h-5 w-5" strokeWidth={3} strokeLinecap="round" />
           </button>
         </div>
       </form>

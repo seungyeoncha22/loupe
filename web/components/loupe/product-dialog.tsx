@@ -26,7 +26,7 @@ export function ProductDialog({ product, onClose, onRemove }: { product: DialogP
     <AnimatePresence>
       {product && (
         <motion.div
-          className="fixed inset-0 z-50 grid place-items-center bg-ink/30 p-6 backdrop-blur-[2px]"
+          className="fixed inset-0 z-50 grid place-items-center bg-ink/40 p-6"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
@@ -36,24 +36,24 @@ export function ProductDialog({ product, onClose, onRemove }: { product: DialogP
             role="dialog"
             aria-modal="true"
             aria-label={product.name}
-            className="relative w-full max-w-[300px]"
+            className="relative w-full max-w-[300px] pt-4"
             initial={{ y: 12, scale: 0.98 }}
             animate={{ y: 0, scale: 1 }}
             exit={{ y: 8, opacity: 0 }}
             transition={{ duration: 0.25, ease: 'easeOut' }}
             onClick={e => e.stopPropagation()}
           >
-            <button type="button" onClick={onClose} aria-label="닫기" className="absolute -right-3 -top-3 z-10 grid h-8 w-8 place-items-center rounded-full bg-ink text-paper">
-              <X className="h-4 w-4" strokeWidth={1.5} />
+            <button type="button" onClick={onClose} aria-label="닫기" className="jelly jelly--white jelly--round jelly--sm absolute -right-4 -top-2 z-10">
+              <X className="h-5 w-5" strokeWidth={2.75} strokeLinecap="round" />
             </button>
-            {product.style && <p className="mb-2 text-center font-serif text-lg italic text-paper drop-shadow">{product.style}</p>}
+            {product.style && <p className="mb-4 text-center"><span className="sticker sticker--lemon rotate-[-2deg] text-[17px]">{product.style}</span></p>}
             {onRemove
               ? (
                 <FashionContext.Provider value={{ ...fashion, ratings: { [product.code]: 1 }, rate: (_n, _c, v) => v !== 1 && onRemove() }}>
-                  <ProductCard item={{ ...product, n: product.n ?? 0 }} className={product.explore ? 'border-brass' : undefined} />
+                  <ProductCard item={{ ...product, n: product.n ?? 0 }} tilt={1} />
                 </FashionContext.Provider>
               )
-              : <ProductCard item={{ ...product, n: product.n ?? 0 }} className={product.explore ? 'border-brass' : undefined} />}
+              : <ProductCard item={{ ...product, n: product.n ?? 0 }} tilt={1} />}
           </motion.div>
         </motion.div>
       )}

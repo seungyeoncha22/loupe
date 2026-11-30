@@ -4,38 +4,135 @@
 
 @source "../../node_modules/streamdown/dist/index.js";
 
-/* loupe 테마 토큰 — 색은 세 가지: paper(배경) · ink(글자·선) · brass(강조). 흐린 글자·선은 ink의 투명도로 만든다.
-   shadcn/ui(Card, Carousel, Button)도 이 변수를 쓴다 */
+/* loupe 디자인 토큰 (.claude/skills/loupe-design). tailwind.config.js의 colors와 같은 이름을 쓴다.
+   shadcn/ui(Card, Carousel, Button)용 HSL 변수는 아래에서 이 팔레트에 맞춰 둔다 */
 @layer base {
   :root {
-    --paper: 37 30% 93%;     /* #F3EFE8 */
-    --ink: 40 5% 8%;         /* #171614 */
-    --brass: 38 47% 43%;     /* #A07A3A */
+    --paper: #FFF6EC; --sheet: #FFFDF8; --ink: #2B1B24; --ink-soft: #5C3A48;
+    --pink: #E94B8A; --pink-deep: #A8235A; --pink-felt: #FF8DC0; --pink-soft: #FFD1E6;
+    --sky: #5AB4EE; --sky-deep: #2D7FB8; --sky-soft: #CDEBFF;
+    --lemon: #FFE66D; --lemon-deep: #E0B93A; --lime-soft: #DDF7C6; --lime-ink: #1F4A12;
+    --felt-brown: #8A5544;
 
-    --background: var(--paper);
-    --foreground: var(--ink);
-    --card: 37 33% 97%;
-    --card-foreground: var(--ink);
-    --primary: var(--ink);
-    --primary-foreground: var(--paper);
-    --secondary: 37 22% 89%;
-    --secondary-foreground: var(--ink);
-    --muted: 37 22% 89%;
-    --muted-foreground: 40 4% 38%;
-    --accent: 37 22% 89%;
-    --accent-foreground: var(--ink);
-    --border: 37 14% 82%;
-    --input: 37 14% 82%;
-    --ring: var(--ink);
-    --radius: 0.25rem;
+    --background: 31 100% 96%;
+    --foreground: 326 23% 14%;
+    --card: 43 100% 99%;
+    --card-foreground: 326 23% 14%;
+    --primary: 326 23% 14%;
+    --primary-foreground: 43 100% 99%;
+    --secondary: 331 100% 91%;
+    --secondary-foreground: 326 23% 14%;
+    --muted: 31 80% 92%;
+    --muted-foreground: 333 23% 29%;
+    --accent: 331 100% 91%;
+    --accent-foreground: 326 23% 14%;
+    --border: 326 23% 14%;
+    --input: 326 23% 14%;
+    --ring: 326 23% 14%;
+    --radius: 1.375rem;
   }
   html, body {
-    background: hsl(var(--paper));
-    color: hsl(var(--ink));
-    font-family: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, system-ui, 'Apple SD Gothic Neo', sans-serif;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-gowun), 'Apple SD Gothic Neo', system-ui, sans-serif;
+    font-size: 16px;
     -webkit-font-smoothing: antialiased;
     word-break: keep-all;
   }
+}
+
+/* 아래 클래스는 components 층에 둬서 Tailwind 유틸리티(font-*, rotate-* 등)로 덮어쓸 수 있게 한다 */
+@layer components {
+/* ── 2D: 바탕 무늬 (분홍 모눈 · 줄노트) ── */
+.bg-grid {
+  background-color: var(--paper);
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--pink-felt) 22%, transparent) 1.5px, transparent 1.5px),
+    linear-gradient(90deg, color-mix(in srgb, var(--pink-felt) 22%, transparent) 1.5px, transparent 1.5px);
+  background-size: 28px 28px;
+}
+.bg-lines {
+  background-color: var(--sheet);
+  background-image: linear-gradient(transparent 31px, color-mix(in srgb, var(--sky) 30%, transparent) 31px, color-mix(in srgb, var(--sky) 30%, transparent) 32px, transparent 32px);
+  background-size: 100% 32px;
+}
+.bg-dots {
+  background-image: radial-gradient(var(--ink) 3.2px, transparent 3.4px), radial-gradient(var(--ink) 3.2px, transparent 3.4px);
+  background-size: 22px 22px;
+  background-position: 0 0, 11px 11px;
+}
+
+/* ── 3D: 젤리 버튼 · 칩 · 하트 ── */
+.jelly {
+  --j: var(--pink); --jd: var(--pink-deep);
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  font-family: var(--font-jua); font-size: 15px; line-height: 1.2; color: #fff; background: var(--j);
+  border: 3px solid #fff; border-radius: 999px; min-height: 44px; padding: 10px 22px;
+  box-shadow:
+    0 6px 0 var(--jd),
+    0 12px 20px -6px color-mix(in srgb, var(--jd) 55%, transparent),
+    inset 0 8px 10px rgba(255,255,255,.45),
+    inset 0 -8px 12px rgba(0,0,0,.08);
+  transition: transform .12s, box-shadow .12s; cursor: pointer;
+}
+.jelly:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 3px 0 var(--jd), inset 0 8px 10px rgba(255,255,255,.45), inset 0 -8px 12px rgba(0,0,0,.08); }
+.jelly:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+.jelly:disabled { cursor: default; filter: saturate(.45); opacity: .6; }
+.jelly--sky { --j: var(--sky-deep); --jd: #1E5C87; }  /* 흰 글자 대비 4.5:1을 위해 버튼 면은 sky-deep */
+.jelly--soft { --j: var(--sky-soft); --jd: #7FBFE6; color: var(--ink); }
+.jelly--lemon { --j: var(--lemon); --jd: var(--lemon-deep); color: var(--ink); }
+.jelly--lime { --j: var(--lime-soft); --jd: #9BD27A; color: var(--lime-ink); }
+.jelly--white { --j: #fff; --jd: color-mix(in srgb, var(--ink) 22%, #fff); color: var(--ink); border-color: var(--ink); }
+.jelly--sm { min-height: 44px; padding: 6px 16px; font-size: 14px; }
+.jelly--round { width: 48px; height: 48px; min-height: 48px; padding: 0; }
+.jelly--round.jelly--sm { width: 44px; height: 44px; min-height: 44px; }
+.jelly[aria-pressed="true"] { animation: pop .4s ease; }
+@keyframes pop { 0% { transform: scale(1) } 40% { transform: scale(1.25) } 100% { transform: scale(1) } }
+
+/* ── 2D: 스티커 · 폴라로이드 · 테이프 · 말풍선 ── */
+.polaroid {
+  position: relative; background: #fff; border-radius: 6px; padding: 10px 10px 14px;
+  box-shadow: 0 0 0 5px #fff, 0 0 0 7px var(--ink), 0 14px 22px -8px rgba(90,30,60,.35);
+}
+.polaroid__photo { position: relative; aspect-ratio: 1/1; border-radius: 4px; overflow: hidden; background: var(--pink-soft); }
+.polaroid__photo img { width: 100%; height: 100%; object-fit: cover; }
+.tape {
+  position: absolute; left: 50%; top: -14px; z-index: 2; width: 76px; height: 24px; opacity: .85;
+  transform: translateX(-50%) rotate(-4deg); background: var(--lemon); pointer-events: none;
+}
+.tape--pink { background: var(--pink-soft); }
+.tape--sky { background: var(--sky-soft); }
+.tape--dots { background-color: var(--pink-soft); background-image: radial-gradient(color-mix(in srgb, var(--ink) 55%, transparent) 2.4px, transparent 2.6px); background-size: 11px 11px; }
+.sticker {
+  display: inline-block; background: #fff; border: 3px solid #fff; border-radius: 14px; padding: 4px 12px;
+  font-family: var(--font-gaegu); font-weight: 700; color: var(--ink); box-shadow: 0 4px 0 rgba(43,27,36,.15);
+}
+.sticker--lemon { background: var(--lemon); }
+.sticker--pink { background: var(--pink-soft); }
+.bubble-bot {
+  background: #fff; border: 3px solid var(--ink); border-radius: 22px 22px 22px 6px; padding: 12px 18px;
+  box-shadow: 4px 4px 0 #9BE36A;
+}
+.bubble-me {
+  background: var(--ink); color: #fff; border-radius: 22px 22px 6px 22px; padding: 12px 18px;
+  box-shadow: 4px 4px 0 #FF9CC8;
+}
+.note {
+  background: var(--sheet); border: 3px solid var(--ink); border-radius: 22px;
+  box-shadow: 5px 5px 0 color-mix(in srgb, var(--ink) 14%, transparent);
+}
+
+/* ── 장식 움직임 (한 화면 3개 이하) ── */
+@keyframes twinkle { 0%, 100% { transform: scale(1) rotate(0deg); opacity: 1 } 50% { transform: scale(.82) rotate(18deg); opacity: .7 } }
+@keyframes bob { 0%, 100% { transform: translateY(0) } 50% { transform: translateY(-6px) } }
+@keyframes hop { 0%, 80%, 100% { transform: translateY(0) } 40% { transform: translateY(-6px) } }
+.anim-twinkle { animation: twinkle 3.4s ease-in-out infinite; }
+.anim-bob { animation: bob 3.8s ease-in-out infinite; }
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
 }
 
 :root {
@@ -117,15 +214,6 @@ body {
   overflow-x: clip;
 }
 
-body {
-  color: rgb(var(--foreground-rgb));
-  /* background: linear-gradient(
-      to bottom,
-      transparent,
-      rgb(var(--background-end-rgb))
-    )
-    rgb(var(--background-start-rgb)); */
-}
 
 a {
   color: inherit;

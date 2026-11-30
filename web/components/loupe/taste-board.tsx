@@ -3,6 +3,7 @@ import { ArrowRight } from 'lucide-react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { useEffect, useMemo, useState } from 'react'
 import { ACCESSORY_SUBS, type AccessorySub, PRODUCT_ZONES, type ProductZone, accessorySub } from './category'
+import { FeltHeart, tiltOf } from './felt'
 import type { MapProduct } from './map-store'
 
 /**
@@ -31,20 +32,20 @@ function Chip({ active, disabled, count, onClick, children, ...rest }: {
       onClick={onClick}
       disabled={disabled}
       aria-pressed={active}
-      className={`shrink-0 rounded-full border px-3 py-1.5 text-[12.5px] transition-colors ${active
-        ? 'border-ink bg-ink text-paper'
-        : 'border-ink/20 text-ink/75 hover:border-ink/60 hover:text-ink'} disabled:cursor-default disabled:border-ink/10 disabled:text-ink/25`}
+      className={`min-h-[44px] shrink-0 rounded-full border-[3px] px-4 font-jua text-[15px] transition-[transform,box-shadow] ${active
+        ? 'border-ink bg-ink text-white shadow-[0_3px_0_var(--pink-felt)]'
+        : 'border-white bg-white text-ink shadow-[0_4px_0_rgba(43,27,36,.15)] hover:-translate-y-0.5 active:translate-y-0.5'} focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ink disabled:cursor-default disabled:bg-white/50 disabled:text-ink/35 disabled:shadow-none disabled:hover:translate-y-0`}
       {...rest}
     >
       {children}
-      {count !== undefined && count > 0 && <span className={`ml-1 tabular-nums ${active ? 'text-paper/60' : 'text-ink/40'}`}>{count}</span>}
+      {count !== undefined && count > 0 && <span className={`ml-1.5 rounded-full px-1.5 text-[13px] tabular-nums ${active ? 'bg-pink-felt text-ink' : 'bg-pink-soft text-ink'}`}>{count}</span>}
     </button>
   )
 }
 
 function Row({ children, label }: { children: React.ReactNode, label: string }) {
   return (
-    <div role="group" aria-label={label} className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 [scrollbar-width:none]">
+    <div role="group" aria-label={label} className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-2 pt-0.5 [scrollbar-width:none]">
       {children}
     </div>
   )
@@ -113,9 +114,12 @@ export function TasteBoard({ products, onOpen, onAsk, focus = null, className = 
   if (!products.length) {
     return (
       <div className={`grid place-items-center text-center ${className}`}>
-        <p className="max-w-[260px] text-[13px] leading-relaxed text-ink/55">
-          아직 좋아요한 상품이 없어요. 채팅에서 마음에 드는 상품에 좋아요를 누르면 여기에 카테고리·테마별로 모여요.
-        </p>
+        <div className="flex flex-col items-center gap-3">
+          <FeltHeart size={56} />
+          <p className="max-w-[280px] font-gaegu text-[18px] font-bold leading-snug text-ink-soft">
+            아직 좋아요한 상품이 없어요. 채팅에서 마음에 드는 상품에 하트를 누르면 여기에 카테고리·테마별로 모여요.
+          </p>
+        </div>
       </div>
     )
   }
@@ -146,10 +150,10 @@ export function TasteBoard({ products, onOpen, onAsk, focus = null, className = 
         ))}
       </Row>
 
-      <div className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1 pb-4">
-        <ul className="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3">
+      <div className="-mx-1 min-h-0 flex-1 overflow-y-auto px-3 pb-6 pt-5">
+        <ul className="grid grid-cols-2 gap-x-5 gap-y-8 sm:grid-cols-3 xl:grid-cols-4">
           <AnimatePresence initial={false}>
-            {shown.map(p => (
+            {shown.map((p, i) => (
               <motion.li
                 key={p.code}
                 layout={!reduce}
@@ -158,17 +162,18 @@ export function TasteBoard({ products, onOpen, onAsk, focus = null, className = 
                 exit={reduce ? undefined : { opacity: 0 }}
                 transition={{ duration: 0.25 }}
               >
+                {/* 보드에 붙인 작은 폴라로이드 */}
                 <button type="button" data-board-code={p.code} onClick={() => onOpen(p.code)}
-                  className="group block w-full text-left outline-none focus-visible:ring-1 focus-visible:ring-ink"
+                  className="polaroid group block w-full !p-2 !pb-2.5 text-left outline-none focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-[10px] focus-visible:outline-ink"
+                  style={{ rotate: tiltOf(i) }}
                 >
-                  <div className="aspect-[3/4] overflow-hidden rounded-[4px] bg-ink/5">
+                  {i % 3 === 0 && <span aria-hidden className={`tape ${i % 2 ? 'tape--sky' : 'tape--pink'} !h-5 !w-14`} />}
+                  <div className={`aspect-[3/4] overflow-hidden rounded-[4px] ${i % 2 ? 'bg-sky-soft' : 'bg-pink-soft'}`}>
                     {p.image && <img src={p.image} alt="" loading="lazy" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" />}
                   </div>
-                  <p className="mt-2 line-clamp-2 text-[12.5px] leading-snug text-ink">{p.name}</p>
-                  <p className="mt-0.5 flex items-baseline justify-between gap-2 text-[11.5px] text-ink/50">
-                    <span className="truncate">{p.brand}</span>
-                    {p.price && <span className="shrink-0 tabular-nums">{p.price}</span>}
-                  </p>
+                  <p className="mt-2 truncate font-gaegu text-[15px] font-bold leading-tight text-pink-deep">{p.brand}</p>
+                  <p className="line-clamp-2 text-[14px] leading-snug text-ink">{p.name}</p>
+                  {p.price && <p className="mt-0.5 font-jua text-[14px] tabular-nums">{p.price}</p>}
                 </button>
               </motion.li>
             ))}
@@ -176,10 +181,10 @@ export function TasteBoard({ products, onOpen, onAsk, focus = null, className = 
         </ul>
         {onAsk && shown.length > 0 && (
           <button type="button" onClick={() => onAsk(`${askLabel} 더 추천해줘`)}
-            className="mt-6 inline-flex items-center gap-1.5 rounded-full border border-ink/25 px-4 py-2 text-[12.5px] text-ink/75 hover:border-ink hover:text-ink"
+            className="jelly jelly--lemon mt-8"
           >
             {askLabel} 더 추천받기
-            <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.5} />
+            <ArrowRight className="h-4 w-4" strokeWidth={3} strokeLinecap="round" />
           </button>
         )}
       </div>
