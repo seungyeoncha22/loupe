@@ -12,22 +12,24 @@ import { type KnownProduct, derive } from './derive'
 import { type Flight, FLY_DURATION, FlyLayer } from './fly-layer'
 import { ProductDialog } from './product-dialog'
 import { type MapProduct, domainOf, tasteInput, useMapStore } from './map-store'
+import { BodyPicker, useBodyType, withBody } from './body-type'
 import { TasteBoard, boardScreenPosition } from './taste-board'
 import { type DigCandidate, TasteMap } from './taste-map'
 import { requestLabel, useBrandRequests } from './use-brand-requests'
 import { useLoupeChat } from './use-loupe-chat'
-import { FeltLoupe, StarSticker } from './felt'
 
 function MapHeader({ products, brands, onReset }: { products: number, brands: number, onReset: () => void }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-      <h2 className="sticker sticker--lemon rotate-[-2deg] px-4 py-1.5 font-jua text-[24px] font-normal leading-none">내 취향 보드</h2>
-      <div className="flex items-center gap-2 font-gaegu text-[16px] font-bold text-ink-soft">
+    <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+      <h2 className="font-serif text-3xl leading-none">
+        taste <span className="italic">map</span>
+      </h2>
+      <div className="flex items-baseline gap-3 text-[12px] text-ink/55">
         <span>{products || brands ? `좋아요 ${products} · 브랜드 ${brands}` : '좋아요·브랜드 저장을 누르면 여기에 취향이 쌓여요'}</span>
         {(products > 0 || brands > 0) && (
-          <button type="button" onClick={onReset} className="inline-flex min-h-[44px] items-center gap-1 rounded-full px-2 font-body text-[14px] font-normal text-ink-soft underline-offset-2 hover:text-ink hover:underline">
-            <Eraser className="h-4 w-4" strokeWidth={2.5} />
-            보드 비우기
+          <button type="button" onClick={onReset} className="inline-flex items-center gap-1 text-ink/45 underline-offset-2 hover:text-ink hover:underline">
+            <Eraser className="h-3 w-3" strokeWidth={1.5} />
+            지도 초기화
           </button>
         )}
       </div>
@@ -48,23 +50,23 @@ function ResetDialog({ open, onCancel, onConfirm }: { open: boolean, onCancel: (
   return (
     <AnimatePresence>
       {open && (
-        <motion.div className="fixed inset-0 z-[60] grid place-items-center bg-ink/40 p-5" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: reduce ? 0 : 0.2 }} onClick={onCancel}>
+        <motion.div className="fixed inset-0 z-[60] grid place-items-center bg-ink/25 p-5" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: reduce ? 0 : 0.2 }} onClick={onCancel}>
           <motion.div
             role="alertdialog"
             aria-modal="true"
             aria-labelledby="reset-title"
-            className="note w-full max-w-[340px] p-6"
+            className="w-full max-w-[340px] rounded-[6px] border border-ink/15 bg-paper p-6"
             initial={{ y: 12, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: 8, opacity: 0 }}
             transition={{ duration: reduce ? 0 : 0.25, ease: [0.22, 1, 0.36, 1] }}
             onClick={e => e.stopPropagation()}
           >
-            <h3 id="reset-title" className="font-jua text-[24px] leading-tight">보드를 비울까요?</h3>
-            <p className="mt-2 text-[15px] leading-relaxed text-ink-soft">좋아요한 상품, 저장한 브랜드, 디깅 경로가 모두 지워져요. 대화는 그대로 남아요.</p>
-            <div className="mt-6 flex justify-end gap-3">
-              <button type="button" autoFocus onClick={onCancel} className="jelly jelly--white jelly--sm">취소</button>
-              <button type="button" onClick={onConfirm} className="jelly jelly--sm">비우기</button>
+            <h3 id="reset-title" className="font-serif text-2xl leading-tight">지도를 비울까요?</h3>
+            <p className="mt-2 text-[13px] leading-relaxed text-ink/65">좋아요한 상품, 저장한 브랜드, 디깅 경로가 모두 지워져요. 대화는 그대로 남아요.</p>
+            <div className="mt-5 flex justify-end gap-2">
+              <button type="button" autoFocus onClick={onCancel} className="rounded-full border border-ink/25 px-4 py-2 text-[13px] hover:border-ink">취소</button>
+              <button type="button" onClick={onConfirm} className="rounded-full bg-ink px-4 py-2 text-[13px] text-paper hover:bg-ink/85">지도 초기화</button>
             </div>
           </motion.div>
         </motion.div>
@@ -76,14 +78,14 @@ function ResetDialog({ open, onCancel, onConfirm }: { open: boolean, onCancel: (
 /** 브랜드 데이터 중 몇 개를 찾았는지 */
 function Progress({ found, total }: { found: number, total: number }) {
   return (
-    <div className="pointer-events-none absolute bottom-0 left-0 z-10 flex items-center gap-2 rounded-full border-[3px] border-white bg-white/90 px-3 py-1 text-[14px] text-ink-soft" aria-live="polite">
-      <span className="relative h-3 w-20 overflow-hidden rounded-full border-2 border-ink bg-white">
-        <span className="absolute inset-y-0 left-0 rounded-full bg-lemon transition-[width] duration-500" style={{ width: `${(found / total) * 100}%` }} />
+    <div className="pointer-events-none absolute bottom-0 left-0 z-10 flex items-center gap-2 text-[11.5px] text-ink/55" aria-live="polite">
+      <span className="relative h-1 w-16 overflow-hidden rounded-full bg-ink/10">
+        <span className="absolute inset-y-0 left-0 rounded-full bg-brass transition-[width] duration-500" style={{ width: `${(found / total) * 100}%` }} />
       </span>
       <span className="tabular-nums">
         {total}개 브랜드 중
         {' '}
-        <b className="font-jua font-normal text-ink">{found}</b>
+        <b className="font-semibold text-ink">{found}</b>
         개 발견
       </span>
     </div>
@@ -116,8 +118,12 @@ export function ChatShell({ onHome }: { onHome: () => void }) {
   mapRef.current = map
   const brandsData = useBrandsData()
   // 새 대화의 첫 메시지에 저장된 취향을 넘긴다 (새 대화 첫 추천부터 반영)
+  // 체형(직접 고름): 새 대화의 첫 메시지에 taste와 함께 보낸다
+  const { body, choose: chooseBody } = useBodyType()
+  const bodyRef = useRef(body)
+  bodyRef.current = body
   const chat = useLoupeChat(() => {
-    const taste = tasteInput(mapRef.current)
+    const taste = withBody(tasteInput(mapRef.current), bodyRef.current)
     return taste ? { taste } : {} as Record<string, string>
   })
   const d = useMemo(() => derive(chat.messages), [chat.messages])
@@ -347,16 +353,17 @@ export function ChatShell({ onHome }: { onHome: () => void }) {
   const fromKo = dig ? map.brands[dig.from]?.ko ?? '' : ''
   const mapArea = (_desktop: boolean) => (
     <div className="relative flex min-h-0 flex-1 flex-col gap-3">
-      <div role="tablist" aria-label="취향 보기" className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">
+      <div role="tablist" aria-label="취향 보기" className="flex gap-4 border-b border-ink/10 text-[13px]">
         {([['items', `상품 ${mapProducts.length}`], ['brands', `브랜드 ${mapBrands.length}`]] as const).map(([v, label]) => (
           <button key={v} type="button" role="tab" aria-selected={view === v} onClick={() => setView(v)}
             {...(v === 'items' ? { 'data-board-anchor': '' } : {})}
-            className={`jelly jelly--sm shrink-0 tabular-nums ${view === v ? 'jelly--sky' : 'jelly--white'}`}
+            className={`-mb-px border-b pb-2 tabular-nums transition-colors ${view === v ? 'border-ink text-ink' : 'border-transparent text-ink/45 hover:text-ink'}`}
           >
             {label}
           </button>
         ))}
       </div>
+      {view === 'items' && <BodyPicker body={body} onChange={chooseBody} />}
       {view === 'items' && (
         <TasteBoard
           products={mapProducts}
@@ -481,24 +488,23 @@ export function ChatShell({ onHome }: { onHome: () => void }) {
   return (
     <FashionContext.Provider value={fashion}>
       <div className="flex h-[100svh] flex-col">
-        <header className="relative z-10 flex h-16 shrink-0 items-center justify-between border-b-[3px] border-ink bg-sheet px-3 sm:px-5">
+        <header className="flex h-14 shrink-0 items-center justify-between border-b border-ink/10 px-5">
           {/* 로고를 누르면 첫 화면으로 (대화와 지도는 그대로) */}
           <motion.button
             type="button"
             onClick={onHome}
             aria-label="첫 화면으로"
-            className="group relative flex min-h-[44px] items-center gap-1.5 rounded-full px-1 outline-none focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-ink"
+            className="group relative -ml-2 flex items-baseline gap-2 rounded-full px-2 py-1 outline-none focus-visible:ring-1 focus-visible:ring-ink"
             whileHover={reduce ? undefined : { scale: 1.06 }}
             whileTap={reduce ? undefined : { scale: 0.97 }}
             transition={{ type: 'spring', stiffness: 400, damping: 22 }}
           >
-            <FeltLoupe size={38} className="rotate-[-8deg]" />
-            <span className="font-bubble text-[28px] leading-none text-pink-deep">loupe</span>
-            <span className="hidden font-gaegu text-[15px] font-bold text-transparent transition-colors duration-300 group-hover:text-ink-soft group-focus-visible:text-ink-soft sm:inline">처음으로</span>
+            <span className="font-serif text-2xl leading-none transition-[font-style] group-hover:italic">loupe</span>
+            <span className="text-[11px] text-ink/0 transition-colors duration-300 group-hover:text-ink/45 group-focus-visible:text-ink/45">← 처음으로</span>
           </motion.button>
           <div className="flex items-center gap-3">
-            <button type="button" onClick={chat.reset} disabled={chat.responding} className="jelly jelly--white jelly--sm">
-              <RotateCcw className="h-4 w-4" strokeWidth={2.75} strokeLinecap="round" />
+            <button type="button" onClick={chat.reset} disabled={chat.responding} className="inline-flex items-center gap-1.5 text-[12px] text-ink/55 hover:text-ink disabled:opacity-40">
+              <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.5} />
               새 대화
             </button>
             {/* 모바일: 작은 동그라미 = 취향 지도 열기 (좋아요 수). 좋아요한 사진이 여기로 날아와 내려앉는다 */}
@@ -507,27 +513,25 @@ export function ChatShell({ onHome }: { onHome: () => void }) {
               type="button"
               data-map-badge
               onClick={() => setMapOpen(true)}
-              aria-label={`취향 보드 열기 (좋아요·브랜드 ${mapCount}개)`}
+              aria-label={`취향 지도 열기 (좋아요·브랜드 ${mapCount}개)`}
               initial={reduce ? false : { scale: 1 }}
               animate={{ scale: [1, 1.25, 1] }}
               transition={{ duration: 0.4, delay: reduce ? 0 : FLY_DURATION * 0.85 }}
-              className="jelly jelly--sky jelly--round jelly--sm text-[16px] tabular-nums lg:hidden"
+              className="grid h-9 w-9 place-items-center rounded-full border border-ink bg-ink text-[12px] tabular-nums text-paper lg:hidden"
             >
               {mapCount}
             </motion.button>
           </div>
         </header>
 
-        <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_minmax(420px,36vw)]">
+        <div className="grid min-h-0 flex-1 lg:grid-cols-[minmax(0,1fr)_minmax(400px,34vw)]">
           {isDesktop && (
-            <section className="bg-grid relative flex min-h-0 flex-col gap-4 p-8">
-              {/* 장식 스티커: 보드 모서리에만 */}
-              <StarSticker className="anim-twinkle pointer-events-none absolute right-6 top-5" size={30} />
+            <section className="relative flex min-h-0 flex-col gap-4 p-8">
               <MapHeader products={mapProducts.length} brands={mapBrands.length} onReset={() => setConfirmReset(true)} />
               {mapArea(true)}
             </section>
           )}
-          <section className="min-h-0 min-w-0 border-ink bg-paper lg:border-l-[3px]">
+          <section className="min-h-0 border-ink/10 lg:border-l">
             <ChatPanel messages={d.visible} responding={chat.responding} restoring={chat.restoring} onSend={send} />
           </section>
         </div>
@@ -536,16 +540,16 @@ export function ChatShell({ onHome }: { onHome: () => void }) {
       <AnimatePresence>
         {mapOpen && !isDesktop && (
           <motion.div
-            className="bg-grid fixed inset-0 z-40 flex flex-col p-4 lg:hidden"
-            initial={{ clipPath: 'circle(22px at calc(100% - 34px) 32px)' }}
-            animate={{ clipPath: 'circle(150% at calc(100% - 34px) 32px)' }}
-            exit={{ clipPath: 'circle(22px at calc(100% - 34px) 32px)' }}
+            className="fixed inset-0 z-40 flex flex-col bg-paper p-5 lg:hidden"
+            initial={{ clipPath: 'circle(18px at calc(100% - 38px) 28px)' }}
+            animate={{ clipPath: 'circle(150% at calc(100% - 38px) 28px)' }}
+            exit={{ clipPath: 'circle(18px at calc(100% - 38px) 28px)' }}
             transition={{ duration: reduce ? 0 : 0.45, ease: [0.65, 0, 0.35, 1] }}
           >
-            <div className="flex items-start justify-between gap-3">
+            <div className="flex items-start justify-between">
               <MapHeader products={mapProducts.length} brands={mapBrands.length} onReset={() => setConfirmReset(true)} />
-              <button type="button" onClick={() => setMapOpen(false)} aria-label="취향 보드 닫기" className="jelly jelly--white jelly--round jelly--sm shrink-0">
-                <X className="h-5 w-5" strokeWidth={2.75} strokeLinecap="round" />
+              <button type="button" onClick={() => setMapOpen(false)} aria-label="지도 닫기" className="-mr-1 -mt-1 grid h-9 w-9 place-items-center rounded-full border border-ink/30">
+                <X className="h-4 w-4" strokeWidth={1.5} />
               </button>
             </div>
             <div className="mt-4 flex min-h-0 flex-1 flex-col">{mapArea(false)}</div>

@@ -16,6 +16,8 @@ export interface ProductCardData {
   category?: string
   /** 브랜드 도메인. 예전 답변에는 없다 */
   domain?: string
+  /** 체형 적합도 (사용자가 체형을 골랐고, 잘 맞거나 덜 어울릴 때만) */
+  body?: { level: 'good' | 'avoid', type: string, reason: string } | null
 }
 
 export interface ExploreCardData extends ProductCardData {
