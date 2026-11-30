@@ -8,7 +8,7 @@ import type { PhotoAnalysis } from '@/app/components/fashion/payload'
  * 사진 원본(1024px)은 저장하지 않는다 (사진 서버가 id로 결과를 들고 있다).
  */
 export interface StoredPhoto extends PhotoAnalysis {
-  /** 말풍선용 썸네일 (긴 변 240px JPEG data URL) */
+  /** 말풍선용 썸네일 (긴 변 240px JPEG data URL). 브라우저가 못 여는 사진(HEIC 등)은 '' → 카메라 자리표시 */
   thumb: string
   at: number
 }
@@ -68,11 +68,43 @@ async function toJpeg(src: ImageBitmap, maxSide: number, quality: number) {
   return canvas.toDataURL('image/jpeg', quality)
 }
 
-/** 올리기 전에 브라우저에서 줄인다: 분석용(긴 변 1024px)과 말풍선 썸네일(240px) */
-export async function preparePhoto(file: Blob) {
-  const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' })
+/** 줄이지 못하고 원본을 보낼 때의 한도 (사진 서버와 같은 12MB) */
+export const ORIGINAL_MAX_BYTES = 12 * 1024 * 1024
+export class PhotoTooLargeError extends Error {}
+
+const isHeif = (f: File) => /\.(heic|heif)$/i.test(f.name) || /image\/hei[cf]/.test(f.type)
+
+/** 원본 파일을 data URL로. HEIC는 브라우저가 type을 비워 주기도 해서 확장자로 채운다 */
+function originalDataUrl(file: File) {
+  const mime = file.type && file.type !== 'application/octet-stream'
+    ? file.type
+    : /\.heif$/i.test(file.name) ? 'image/heif' : /\.heic$/i.test(file.name) ? 'image/heic' : 'image/jpeg'
+  return new Promise<string>((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(String(reader.result).replace(/^data:[^;]*;base64,/, `data:${mime};base64,`))
+    reader.onerror = () => reject(reader.error)
+    reader.readAsDataURL(file)
+  })
+}
+
+/**
+ * 올리기 전에 브라우저에서 줄인다: 분석용(긴 변 1024px)과 말풍선 썸네일(240px).
+ * 브라우저가 디코딩하지 못하는 사진(아이폰 HEIC 등)은 줄이지 않고 원본을 그대로 보낸다 — 사진 서버가 연다.
+ * 이때 미리보기는 만들 수 없어 thumb는 ''. 원본이 12MB를 넘으면 PhotoTooLargeError.
+ */
+export async function preparePhoto(file: File): Promise<{ image: string, thumb: string, original: boolean }> {
+  let bitmap: ImageBitmap
   try {
-    return { image: await toJpeg(bitmap, 1024, 0.86), thumb: await toJpeg(bitmap, 240, 0.8) }
+    bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' })
+  }
+  catch (e) {
+    console.info('[loupe] 브라우저가 열지 못하는 사진이라 원본을 그대로 보내요:', file.type || file.name, e)
+    if (file.size > ORIGINAL_MAX_BYTES)
+      throw new PhotoTooLargeError(`원본 ${(file.size / 1024 / 1024).toFixed(1)}MB > 12MB`)
+    return { image: await originalDataUrl(file), thumb: '', original: true }
+  }
+  try {
+    return { image: await toJpeg(bitmap, 1024, 0.86), thumb: await toJpeg(bitmap, 240, 0.8), original: false }
   }
   finally {
     bitmap.close()
@@ -85,7 +117,7 @@ export function imageFrom(list: DataTransferItemList | FileList | null | undefin
     return null
   for (const it of Array.from(list as ArrayLike<DataTransferItem | File>)) {
     const file = it instanceof File ? it : it.kind === 'file' ? it.getAsFile() : null
-    if (file && file.type.startsWith('image/'))
+    if (file && (file.type.startsWith('image/') || isHeif(file)))
       return file
   }
   return null

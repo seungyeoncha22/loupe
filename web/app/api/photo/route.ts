@@ -6,15 +6,19 @@ import { PHOTO_SERVICE_URL } from '@/app/api/utils/server-config'
  * 사진 서버는 노트북 안에서만 열려 있어서 브라우저가 직접 부르지 않고 이 라우트가 대신 부른다.
  * 서버에 닿지 못하면(꺼짐·주소 틀림·시간 초과) 503 { code: 'photo_service_down' } — 화면은 "사진 분석 서버가 꺼져 있어요".
  */
-const MAX_CHARS = 8_000_000 // 1024px JPEG는 보통 수백 KB. 넉넉히 잡고, 그보다 크면 받지 않는다
+// 보통은 브라우저가 줄인 1024px JPEG(수백 KB). 브라우저가 못 여는 사진(HEIC 등)은 원본이 base64로 온다.
+// 사진 서버(photo_service.py)는 요청 본문이 12MB를 넘으면 본문을 읽지 않고 연결을 끊는다(브라우저 쪽에선 EPIPE) —
+// 그러면 "서버 꺼짐"처럼 보이므로, 같은 한도로 여기서 먼저 "너무 커요"를 돌려준다. 서버 한도를 바꾸면 여기도 같이 바꾼다.
+const SERVICE_BODY_LIMIT = 12 * 1024 * 1024
+const BODY_OVERHEAD = '{"image": ""}'.length
 
 export async function POST(request: NextRequest) {
   const body = await request.json().catch(() => null)
   const image = typeof body?.image === 'string' ? body.image : ''
-  if (!/^data:image\/(jpeg|png|webp);base64,/.test(image))
+  if (!/^data:image\/(jpeg|png|webp|heic|heif);base64,/.test(image))
     return NextResponse.json({ code: 'bad_image', error: '사진 형식이 아니에요' }, { status: 400 })
-  if (image.length > MAX_CHARS)
-    return NextResponse.json({ code: 'too_large', error: '사진이 너무 커요' }, { status: 413 })
+  if (image.length + BODY_OVERHEAD > SERVICE_BODY_LIMIT)
+    return NextResponse.json({ code: 'too_large', error: `사진이 너무 커요: base64 ${(image.length / 1024 / 1024).toFixed(1)}MB > 사진 서버 한도 12MB` }, { status: 413 })
 
   let res: Response
   try {
@@ -32,6 +36,9 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ code: 'photo_service_down', error: `${PHOTO_SERVICE_URL}에 닿지 못했어요: ${why}` }, { status: 503 })
   }
   const data = await res.json().catch(() => null)
+  // 사진 서버는 요청 본문(base64라 원본의 약 4/3) 12MB에서 끊는다 → 같은 "사진이 너무 커요"로
+  if (res.status === 413)
+    return NextResponse.json({ code: 'too_large', error: data?.error || '사진 서버: 사진이 너무 커요' }, { status: 413 })
   if (!res.ok || !data?.id)
     return NextResponse.json({ code: 'photo_service_error', error: data?.error || `사진 서버 HTTP ${res.status}` }, { status: res.ok ? 502 : res.status })
   // 화면에 필요한 것만 넘긴다 (similar 등은 Dify가 /docs로 따로 받아 간다)

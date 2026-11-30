@@ -172,7 +172,7 @@ export function ChatPanel({ messages, responding, restoring, onSend, onRetry }: 
           </div>
         )}
         {messages.map(m => <Message key={m.id} m={m} onRetry={onRetry} responding={responding} annotate={m.id === latestOutfit} />)}
-        {photo.job && <PhotoJobView job={photo.job} onRetry={photo.retry} retryDisabled={photoBlocked} />}
+        {photo.job && <PhotoJobView job={photo.job} onRetry={photo.retry} onPick={photo.start} retryDisabled={photoBlocked} />}
       </div>
       {/* 입력창은 기울이지 않는다 */}
       <form

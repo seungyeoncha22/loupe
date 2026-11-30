@@ -8,13 +8,22 @@ import {
 } from '@/app/components/fashion/payload'
 import { cn } from '@/lib/utils'
 import { tiltOf } from './felt'
-import { type StoredPhoto, imageFrom, preparePhoto, savePhoto, usePhotos } from './photo-store'
+import { PhotoTooLargeError, type StoredPhoto, imageFrom, preparePhoto, savePhoto, usePhotos } from './photo-store'
 
 // ── 사진 받기 → 분석 → 채팅으로 보내기 ──
 
+/** 실패 이유: down = 사진 서버 꺼짐, too_large = 원본 12MB 초과(또는 서버가 크다고 거절), error = 그 밖 */
+type FailReason = 'down' | 'too_large' | 'error'
 type Job =
   | { status: 'analyzing', thumb: string, image: string }
-  | { status: 'failed', thumb: string, image: string, down: boolean }
+  | { status: 'failed', thumb: string, image: string, reason: FailReason }
+
+const FAIL_TEXT: Record<FailReason, string> = {
+  down: '사진 분석 서버가 꺼져 있어요. 잠시 후 다시 보내 주세요.',
+  // 원본 12MB가 브라우저 한도지만, 원본은 base64로 커져서 사진 서버(본문 12MB)에선 약 9MB부터 막힌다 — 숫자는 말하지 않는다
+  too_large: '사진이 너무 커요. 더 작은 사진으로 다시 보내 주세요.',
+  error: '지금 사진을 분석하지 못했어요. 잠시 후 다시 보내 주세요.',
+}
 
 /**
  * 사진 한 장을 받아(파일 선택·끌어놓기·붙여넣기) 브라우저에서 줄이고 /api/photo로 분석한 뒤,
@@ -31,7 +40,9 @@ export function usePhotoSearch(onSend: (text: string) => void) {
       const data = await res.json().catch(() => ({}))
       if (!res.ok || !data?.id) {
         console.error('[loupe] 사진 분석 실패:', data?.error || `HTTP ${res.status}`, data?.code ? `(${data.code})` : '')
-        setJob({ status: 'failed', thumb, image, down: data?.code === 'photo_service_down' })
+        const reason: FailReason = data?.code === 'photo_service_down' ? 'down' : data?.code === 'too_large' || res.status === 413 ? 'too_large' : 'error'
+        // 너무 큰 사진은 다시 보내도 같으니 들고 있지 않는다
+        setJob({ status: 'failed', thumb, image: reason === 'too_large' ? '' : image, reason })
         return
       }
       savePhoto({ ...(data as PhotoAnalysis), thumb, at: Date.now() })
@@ -40,21 +51,23 @@ export function usePhotoSearch(onSend: (text: string) => void) {
     }
     catch (e) {
       console.error('[loupe] 사진 분석 실패:', e)
-      setJob({ status: 'failed', thumb, image, down: false })
+      setJob({ status: 'failed', thumb, image, reason: 'error' })
     }
   }, [onSend])
 
   const start = useCallback(async (file: File) => {
     if (busy)
       return
+    let prepared
     try {
-      const { image, thumb } = await preparePhoto(file)
-      await analyze(image, thumb)
+      prepared = await preparePhoto(file)
     }
     catch (e) {
-      console.error('[loupe] 사진을 읽지 못했어요:', e)
-      setJob({ status: 'failed', thumb: '', image: '', down: false })
+      console.error('[loupe] 사진을 보낼 수 없어요:', e instanceof Error ? e.message : e)
+      setJob({ status: 'failed', thumb: '', image: '', reason: e instanceof PhotoTooLargeError ? 'too_large' : 'error' })
+      return
     }
+    await analyze(prepared.image, prepared.thumb)
   }, [busy, analyze])
 
   const retry = useCallback(() => {
@@ -77,7 +90,7 @@ export function PhotoButton({ onFile, disabled }: { onFile: (file: File) => void
       >
         <Camera className="h-5 w-5" strokeWidth={2.75} strokeLinecap="round" />
       </button>
-      <input ref={input} type="file" accept="image/*" hidden
+      <input ref={input} type="file" accept="image/*,.heic,.heif" hidden
         onChange={(e) => {
           const f = imageFrom(e.target.files)
           e.target.value = '' // 같은 사진을 다시 골라도 바뀜 이벤트가 오게
@@ -93,19 +106,27 @@ export function PhotoButton({ onFile, disabled }: { onFile: (file: File) => void
 function PhotoPolaroid({ thumb, label, tilt = 1, className }: { thumb: string, label?: string, tilt?: number, className?: string }) {
   return (
     <div className={cn('polaroid w-[136px] !p-1.5 !pb-2', className)} style={{ rotate: tiltOf(tilt) }}>
-      <div className="aspect-square overflow-hidden rounded-[4px] bg-sky-soft">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        {thumb && <img src={thumb} alt={label || '올린 사진'} className="h-full w-full object-cover" />}
+      <div className="grid aspect-square place-items-center overflow-hidden rounded-[4px] bg-sky-soft">
+        {thumb
+          // eslint-disable-next-line @next/next/no-img-element
+          ? <img src={thumb} alt={label || '올린 사진'} className="h-full w-full object-cover" />
+          : (
+            // 브라우저가 못 여는 사진(HEIC 등)은 미리보기 대신 카메라 자리표시
+            <span role="img" aria-label="미리보기를 만들 수 없는 사진" className="grid h-12 w-12 place-items-center rounded-full bg-white/80 text-ink-soft">
+              <Camera className="h-6 w-6" strokeWidth={2.5} strokeLinecap="round" aria-hidden />
+            </span>
+          )}
       </div>
     </div>
   )
 }
 
 /** 분석 중·실패 상태: 사용자 쪽 폴라로이드 미리보기 + "사진 보는 중..." / 실패 말풍선 */
-export function PhotoJobView({ job, onRetry, retryDisabled }: { job: Job, onRetry: () => void, retryDisabled: boolean }) {
+export function PhotoJobView({ job, onRetry, onPick, retryDisabled }: { job: Job, onRetry: () => void, onPick: (file: File) => void, retryDisabled: boolean }) {
+  const picker = useRef<HTMLInputElement>(null)
   return (
     <div className="space-y-5">
-      {job.thumb && (
+      {(job.status === 'analyzing' || job.reason !== 'too_large') && (
         <div className="flex justify-end pr-1">
           <div className="relative">
             <PhotoPolaroid thumb={job.thumb} />
@@ -122,11 +143,31 @@ export function PhotoJobView({ job, onRetry, retryDisabled }: { job: Job, onRetr
       )}
       {job.status === 'failed' && (
         <div className="bubble-bot max-w-[92%] space-y-3 text-[15px] leading-relaxed" role="alert">
-          <p>{job.down ? '사진 분석 서버가 꺼져 있어요. 잠시 후 다시 보내 주세요.' : '지금 사진을 분석하지 못했어요. 잠시 후 다시 보내 주세요.'}</p>
-          <button type="button" onClick={onRetry} disabled={retryDisabled} className="jelly jelly--sky jelly--sm">
-            <RotateCcw className="h-4 w-4" strokeWidth={2.75} strokeLinecap="round" />
-            {job.image ? '다시 보내기' : '닫기'}
-          </button>
+          <p>{FAIL_TEXT[job.reason]}</p>
+          {job.image
+            ? (
+              <button type="button" onClick={onRetry} disabled={retryDisabled} className="jelly jelly--sky jelly--sm">
+                <RotateCcw className="h-4 w-4" strokeWidth={2.75} strokeLinecap="round" />
+                다시 보내기
+              </button>
+            )
+            : (
+              // 같은 사진은 다시 보내도 소용없으니(너무 큼·읽을 수 없음) 다른 사진을 고르게 한다
+              <>
+                <button type="button" onClick={() => picker.current?.click()} disabled={retryDisabled} className="jelly jelly--sky jelly--sm">
+                  <Camera className="h-4 w-4" strokeWidth={2.75} strokeLinecap="round" />
+                  다른 사진 고르기
+                </button>
+                <input ref={picker} type="file" accept="image/*,.heic,.heif" hidden
+                  onChange={(e) => {
+                    const f = imageFrom(e.target.files)
+                    e.target.value = ''
+                    if (f)
+                      onPick(f)
+                  }}
+                />
+              </>
+            )}
         </div>
       )}
     </div>
@@ -143,7 +184,7 @@ export function PhotoUserMessage({ text, photo }: { text: string, photo: { id: s
   return (
     <div className="space-y-5">
       <div className="flex flex-col items-end gap-3">
-        {stored?.thumb && <PhotoPolaroid thumb={stored.thumb} className={first ? '' : 'w-[88px]'} />}
+        {stored && <PhotoPolaroid thumb={stored.thumb} className={first ? '' : 'w-[88px]'} />}
         <p className="bubble-me max-w-[85%] text-[15px] leading-relaxed">
           {text}
           {!first && <span className="mt-1 block text-[14px] text-white/80">{changed.join(' · ')}</span>}
