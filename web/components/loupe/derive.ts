@@ -1,9 +1,11 @@
 import type { LoupeMessage } from './use-loupe-chat'
-import { BRAND_SAVE_RE, type FashionPayload, type ProductCardData, RATING_BUTTON_RE, splitPayload, stripOutfitTag } from '@/app/components/fashion/payload'
+import { BRAND_SAVE_RE, type FashionPayload, type ProductCardData, RATING_BUTTON_RE, parsePhotoTag, splitPayload, stripOutfitTag, stripPhotoTag } from '@/app/components/fashion/payload'
 
 export interface ParsedMessage extends LoupeMessage {
   body: string
   payload: FashionPayload | null
+  /** 사진으로 찾기 메시지: 사진 id와 바꾼 조건 (첫 요청이면 adjust가 비어 있다) */
+  photo?: { id: string, adjust: Record<string, string> }
 }
 
 export interface KnownProduct extends ProductCardData {
@@ -25,8 +27,10 @@ export function derive(messages: LoupeMessage[]): Derived {
   const parsed: ParsedMessage[] = messages.map((m) => {
     if (m.role === 'user') {
       // 코디 요청의 [코디:code] 꼬리표는 말풍선에서 숨긴다 (워크플로에는 그대로 간다)
-      const shown = stripOutfitTag(m.text)
-      return { ...m, text: shown, body: shown, payload: null }
+      // 사진으로 찾기의 [사진:id ...] 꼬리표도 숨기고, 말풍선에 사진을 보이도록 id를 남긴다
+      const photo = parsePhotoTag(m.text) ?? undefined
+      const shown = stripPhotoTag(stripOutfitTag(m.text))
+      return { ...m, text: shown, body: shown, payload: null, ...(photo ? { photo } : {}) }
     }
     const { text, payload } = splitPayload(m.text)
     return { ...m, body: text, payload }

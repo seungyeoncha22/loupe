@@ -3,7 +3,7 @@ import { Eraser, RotateCcw, X } from 'lucide-react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { FashionContext, type SaveableBrand } from '@/app/components/fashion/context'
-import { brandSaveMessage, ratingMessage } from '@/app/components/fashion/payload'
+import { type PhotoAnalysis, brandSaveMessage, ratingMessage } from '@/app/components/fashion/payload'
 import { BrandPanel, CandidatePanel } from './brand-panels'
 import { type WebCandidate, reloadBrandsData, useBrandsData } from './brands-data'
 import { accessorySub, nameCategory } from './category'
@@ -19,6 +19,7 @@ import { requestLabel, useBrandRequests } from './use-brand-requests'
 import { useLoupeChat } from './use-loupe-chat'
 import { OutfitBoard, OutfitDialog } from './outfit-board'
 import { useOutfitStore } from './outfit-store'
+import { PhotoTasteShelf } from './photo-search'
 import { FeltLoupe, StarSticker } from './felt'
 
 function MapHeader({ products, brands, onReset }: { products: number, brands: number, onReset: () => void }) {
@@ -64,7 +65,7 @@ function ResetDialog({ open, onCancel, onConfirm }: { open: boolean, onCancel: (
             onClick={e => e.stopPropagation()}
           >
             <h3 id="reset-title" className="font-jua text-[24px] leading-tight">보드를 비울까요?</h3>
-            <p className="mt-2 text-[15px] leading-relaxed text-ink-soft">좋아요한 상품, 저장한 브랜드, 디깅 경로가 모두 지워져요. 대화는 그대로 남아요.</p>
+            <p className="mt-2 text-[15px] leading-relaxed text-ink-soft">좋아요한 상품, 저장한 브랜드, 디깅 경로, 사진에서 저장한 취향이 모두 지워져요. 대화는 그대로 남아요.</p>
             <div className="mt-6 flex justify-end gap-3">
               <button type="button" autoFocus onClick={onCancel} className="jelly jelly--white jelly--sm">취소</button>
               <button type="button" onClick={onConfirm} className="jelly jelly--sm">비우기</button>
@@ -223,6 +224,9 @@ export function ChatShell({ onHome }: { onHome: () => void }) {
   }, [brandsData, store, send])
 
   const savedBrands = useMemo(() => new Set(Object.keys(map.brands)), [map.brands])
+  const savedPhotos = useMemo(() => new Set(Object.keys(map.photos ?? {})), [map.photos])
+  const photoTastes = useMemo(() => Object.values(map.photos ?? {}).sort((a, b) => b.savedAt - a.savedAt), [map.photos])
+  const { savePhotoTaste, removePhotoTaste } = store
   const fashion = useMemo(() => ({
     ratings,
     isResponding: chat.responding,
@@ -248,7 +252,15 @@ export function ChatShell({ onHome }: { onHome: () => void }) {
     },
     savedOutfits,
     toggleOutfit: outfitStore.toggle,
-  }), [ratings, chat.responding, send, launch, d.products, addProducts, removeProducts, savedBrands, saveBrand, unsaveBrand, savedOutfits, outfitStore.toggle])
+    savedPhotos,
+    // 사진 분석의 스타일·색을 보드에 쌓는다 → 다음 새 대화의 taste (tags·colors)
+    togglePhotoTaste: (ph: PhotoAnalysis) => {
+      if (savedPhotos.has(ph.id))
+        removePhotoTaste(ph.id)
+      else
+        savePhotoTaste({ id: ph.id, styles: ph.styles, colors: ph.colors, summary: ph.summary, savedAt: Date.now() })
+    },
+  }), [ratings, chat.responding, send, launch, d.products, addProducts, removeProducts, savedBrands, saveBrand, unsaveBrand, savedOutfits, outfitStore.toggle, savedPhotos, savePhotoTaste, removePhotoTaste])
 
   // 브랜드 디깅. "더 파보기" = 수집 브랜드 중 비슷한 곳 2개(유사도 순) + 웹 검색으로 찾은 미수록 브랜드 1~2개.
   // 웹 결과가 없으면 수집 브랜드를 하나 더 보여 준다. 후보는 눌러서 미리 본 뒤 "지도에 추가"해야 저장된다.
@@ -371,6 +383,7 @@ export function ChatShell({ onHome }: { onHome: () => void }) {
         ))}
       </div>
       {view === 'items' && <BodyPicker body={body} onChange={chooseBody} />}
+      {view === 'items' && <PhotoTasteShelf items={photoTastes} onRemove={removePhotoTaste} />}
       {view === 'items' && (
         <TasteBoard
           products={mapProducts}

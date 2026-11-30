@@ -11,3 +11,5 @@ export const DIFY_DIG_API_KEY = process.env.DIFY_DIG_API_KEY || ''
 export const INSTA_CRAWLER_DIR = process.env.INSTA_CRAWLER_DIR || `${process.env.HOME}/insta-crawler`
 export const BRAND_REQUESTS_MD = process.env.BRAND_REQUESTS_MD || `${INSTA_CRAWLER_DIR}/brand_requests.md`
 export const PYTHON = process.env.PYTHON || 'python3'
+// 사진 분석 서버 (insta-crawler/photo_service.py, 노트북에서 돈다). "사진으로 찾기"는 브라우저가 아니라 /api/photo가 대신 부른다
+export const PHOTO_SERVICE_URL = (process.env.PHOTO_SERVICE_URL || 'http://localhost:8765').replace(/\/$/, '')

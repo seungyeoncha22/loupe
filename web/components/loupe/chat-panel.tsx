@@ -8,6 +8,8 @@ import { NoMatchAnswer } from '@/app/components/fashion/no-match-answer'
 import { OutfitAnswer } from '@/app/components/fashion/outfit-answer'
 import type { ParsedMessage } from './derive'
 import { FeltLoupe, tiltOf } from './felt'
+import { PhotoButton, PhotoJobView, PhotoUserMessage, usePhotoSearch } from './photo-search'
+import { imageFrom } from './photo-store'
 
 const SUGGESTIONS = ['빈티지한 아우터 추천해줘', '코이세이오랑 비슷한 브랜드', '페미닌한 브랜드 뭐 있어?']
 
@@ -34,6 +36,8 @@ function FailedAnswer({ onRetry, disabled }: { onRetry: () => void, disabled: bo
 
 function Message({ m, onRetry, responding, annotate }: { m: ParsedMessage, onRetry: (id: string) => void, responding: boolean, /** 손그림 강조를 켤 메시지 (가장 최근 코디) */ annotate: boolean }) {
   if (m.role === 'user') {
+    if (m.photo)
+      return <PhotoUserMessage text={m.text} photo={m.photo} />
     return (
       <div className="flex justify-end">
         <p className="bubble-me max-w-[85%] text-[15px] leading-relaxed">{m.text}</p>
@@ -71,13 +75,38 @@ export function ChatPanel({ messages, responding, restoring, onSend, onRetry }: 
 }) {
   const [draft, setDraft] = useState('')
   const listRef = useRef<HTMLDivElement>(null)
+  const rootRef = useRef<HTMLDivElement>(null)
   const composing = useRef(false)
+  // 사진으로 찾기: 파일 선택·끌어놓기·붙여넣기 → 분석 → "[사진:id]" 메시지
+  const photo = usePhotoSearch(onSend)
+  const photoBlocked = responding || photo.busy
+  const [dragging, setDragging] = useState(false)
+  const dragDepth = useRef(0)
+
+  // 붙여넣기(Ctrl+V): 클립보드에 사진이 있을 때만 가로챈다 (글 붙여넣기는 그대로). 채팅 화면이 보일 때만
+  const startRef = useRef(photo.start)
+  startRef.current = photo.start
+  const blockedRef = useRef(photoBlocked)
+  blockedRef.current = photoBlocked
+  useEffect(() => {
+    const onPaste = (e: ClipboardEvent) => {
+      if (!rootRef.current?.offsetParent && rootRef.current?.getClientRects().length === 0)
+        return
+      const file = imageFrom(e.clipboardData?.items)
+      if (!file || blockedRef.current)
+        return
+      e.preventDefault()
+      startRef.current(file)
+    }
+    document.addEventListener('paste', onPaste)
+    return () => document.removeEventListener('paste', onPaste)
+  }, [])
 
   useEffect(() => {
     const el = listRef.current
     if (el)
       el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' })
-  }, [messages.length, messages[messages.length - 1]?.pending, messages[messages.length - 1]?.error])
+  }, [messages.length, messages[messages.length - 1]?.pending, messages[messages.length - 1]?.error, photo.job?.status])
 
   // 손그림 강조는 한 화면 3개 이하라 가장 최근 코디 하나에만 (기준 동그라미 + 메모 형광펜 = 2개)
   const latestOutfit = [...messages].reverse().find(m => m.payload?.type === 'outfit')?.id
@@ -90,9 +119,39 @@ export function ChatPanel({ messages, responding, restoring, onSend, onRetry }: 
   }
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
+    <div ref={rootRef} className="relative flex h-full min-h-0 flex-col"
+      onDragEnter={(e) => {
+        if (![...e.dataTransfer.types].includes('Files'))
+          return
+        dragDepth.current++
+        setDragging(true)
+      }}
+      onDragLeave={() => {
+        dragDepth.current = Math.max(0, dragDepth.current - 1)
+        if (!dragDepth.current)
+          setDragging(false)
+      }}
+      onDragOver={(e) => {
+        if ([...e.dataTransfer.types].includes('Files'))
+          e.preventDefault()
+      }}
+      onDrop={(e) => {
+        e.preventDefault()
+        dragDepth.current = 0
+        setDragging(false)
+        const file = imageFrom(e.dataTransfer.items) ?? imageFrom(e.dataTransfer.files)
+        if (file && !photoBlocked)
+          photo.start(file)
+      }}
+    >
+      {dragging && (
+        <div className="pointer-events-none absolute inset-2 z-20 grid place-items-center rounded-[26px] border-[3px] border-dashed border-ink bg-sky-soft/85" aria-hidden>
+          <span className="sticker sticker--lemon rotate-[-3deg] text-[18px]">{photoBlocked ? '답변이 끝나면 놓아 주세요' : '여기에 사진을 놓으면 찾아 줄게요'}</span>
+        </div>
+      )}
       <div ref={listRef} className="min-h-0 flex-1 space-y-7 overflow-y-auto overscroll-contain [scrollbar-gutter:stable] px-4 pb-6 pt-6 sm:px-5">
-        {!restoring && messages.length === 0 && (
+        {/* 첫 사진을 분석하는 동안에는 인사 대신 사진 미리보기가 보이게 */}
+        {!restoring && messages.length === 0 && !photo.job && (
           <div className="flex h-full flex-col justify-end gap-5 pb-4">
             <FeltLoupe size={64} className="rotate-[-6deg]" />
             <p className="font-jua text-[32px] leading-[1.15]">
@@ -113,6 +172,7 @@ export function ChatPanel({ messages, responding, restoring, onSend, onRetry }: 
           </div>
         )}
         {messages.map(m => <Message key={m.id} m={m} onRetry={onRetry} responding={responding} annotate={m.id === latestOutfit} />)}
+        {photo.job && <PhotoJobView job={photo.job} onRetry={photo.retry} retryDisabled={photoBlocked} />}
       </div>
       {/* 입력창은 기울이지 않는다 */}
       <form
@@ -122,7 +182,9 @@ export function ChatPanel({ messages, responding, restoring, onSend, onRetry }: 
           submit()
         }}
       >
-        <div className="flex items-end gap-2 rounded-[26px] border-[3px] border-ink bg-white py-1.5 pl-4 pr-1.5 focus-within:shadow-[0_0_0_3px_var(--pink-soft)]">
+        <div className="flex items-end gap-2">
+          <PhotoButton onFile={photo.start} disabled={photoBlocked} />
+          <div className="flex min-w-0 flex-1 items-end gap-2 rounded-[26px] border-[3px] border-ink bg-white py-1.5 pl-4 pr-1.5 focus-within:shadow-[0_0_0_3px_var(--pink-soft)]">
           <textarea
             value={draft}
             rows={1}
@@ -137,11 +199,12 @@ export function ChatPanel({ messages, responding, restoring, onSend, onRetry }: 
                 submit()
               }
             }}
-            className="max-h-32 min-h-[44px] flex-1 resize-none bg-transparent py-2.5 text-[16px] leading-relaxed outline-none placeholder:text-ink-soft/70"
+            className="max-h-32 min-h-[44px] min-w-0 flex-1 resize-none bg-transparent py-2.5 text-[16px] leading-relaxed outline-none placeholder:text-ink-soft/70"
           />
           <button type="submit" aria-label="보내기" disabled={!draft.trim() || responding} className="jelly jelly--round jelly--sm shrink-0">
             <ArrowUp className="h-5 w-5" strokeWidth={3} strokeLinecap="round" />
           </button>
+          </div>
         </div>
       </form>
     </div>

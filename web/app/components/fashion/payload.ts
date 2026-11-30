@@ -201,3 +201,44 @@ export const outfitMessage = (code: string) => `이 상품으로 코디 짜줘 [
 export const outfitAgainMessage = (anchorCode: string | null) => anchorCode ? `같은 기준으로 다른 조합으로 다시 짜줘 [코디:${anchorCode}]` : '다른 조합으로 코디 다시 짜줘'
 export const OUTFIT_TAG_RE = /\s*\[코디:[^\]]*\]/g
 export const stripOutfitTag = (text: string) => text.replace(OUTFIT_TAG_RE, '').trim()
+
+// ── 사진으로 찾기 ──
+// 사진 분석 결과(/api/photo)를 받으면 "이 사진으로 찾아줘 [사진:id]"를 보낸다. 칩을 바꿔 다시 찾을 때는 바꾼 칩만 key=value로 붙인다.
+// 워크플로의 "사진 후보 받기" 노드가 [사진:<hex 6~12>( key=value)*]를 읽어 사진 서버 /docs로 넘긴다 (값에 띄어쓰기·] 가 있으면 안 된다).
+export type PhotoKey = 'fit' | 'length' | 'color' | 'material' | 'style' | 'category'
+export interface PhotoChip { key: string, label: string, value: string, alt?: boolean }
+export interface PhotoAnalysis { id: string, summary: string, category: string, chips: PhotoChip[], styles: string[], colors: string[] }
+
+export const PHOTO_OPTIONS = {
+  fit: [['slim', '슬림'], ['regular', '레귤러'], ['oversized', '오버핏']],
+  length: [['crop', '크롭'], ['short', '짧은'], ['regular', '기본'], ['long', '롱'], ['maxi', '맥시']],
+  color: ['블랙', '화이트', '아이보리', '베이지', '브라운', '그레이', '네이비', '블루', '그린', '핑크', '레드', '옐로우', '퍼플', '데님'].map(c => [c, c]),
+} as const satisfies Record<string, readonly (readonly [string, string])[]>
+/** 사진 서버가 붙이는 칩 이름과 같게 (슬림핏, 짧은 기장...) */
+const PHOTO_LABEL: Record<string, Record<string, string>> = {
+  fit: { slim: '슬림핏', regular: '레귤러핏', oversized: '오버핏' },
+  length: { crop: '크롭', short: '짧은 기장', regular: '기본 기장', long: '롱', maxi: '맥시' },
+}
+export const photoValueLabel = (key: string, value: string) => PHOTO_LABEL[key]?.[value] ?? value
+/** 보내는 순서 (fit color category 예시 순서를 따른다) */
+const PHOTO_KEY_ORDER: PhotoKey[] = ['fit', 'length', 'color', 'material', 'style', 'category']
+/** 꼬리표 값으로 쓸 수 있게: 띄어쓰기·대괄호·= 를 뺀다 (워크플로가 공백이나 ]에서 값을 끊는다) */
+export const photoTagValue = (v: string) => v.replace(/[\s[\]=]+/g, '')
+
+export const PHOTO_TAG_RE = /\s*\[사진:([0-9a-f]{6,12})([^\]]*)\]/
+export const photoMessage = (id: string) => `이 사진으로 찾아줘 [사진:${id}]`
+export function photoAgainMessage(id: string, changed: Partial<Record<PhotoKey, string>>) {
+  const pairs = PHOTO_KEY_ORDER.filter(k => changed[k]).map(k => `${k}=${photoTagValue(changed[k]!)}`).filter(p => !p.endsWith('='))
+  return `이 조건으로 다시 찾아줘 [사진:${id}${pairs.length ? ` ${pairs.join(' ')}` : ''}]`
+}
+/** 사용자 메시지에서 사진 꼬리표를 찾는다: 사진 id와 바꾼 조건 */
+export function parsePhotoTag(text: string): { id: string, adjust: Record<string, string> } | null {
+  const m = text.match(PHOTO_TAG_RE)
+  if (!m)
+    return null
+  const adjust: Record<string, string> = {}
+  for (const [, k, v] of m[2].matchAll(/(\w+)=([^\s\]]+)/g))
+    adjust[k] = v
+  return { id: m[1], adjust }
+}
+export const stripPhotoTag = (text: string) => text.replace(PHOTO_TAG_RE, '').trim()

@@ -45,6 +45,16 @@ export interface MapData {
   brands: Record<string, MapBrand>
   /** 지도 저장소가 생기기 전 대화의 좋아요를 한 번 옮겨 왔는지 (초기화 후 다시 옮겨 오지 않게) */
   seeded?: boolean
+  /** 사진으로 찾기에서 "이 취향 저장"한 사진 (사진 id → 분석의 스타일·색) */
+  photos?: Record<string, MapPhotoTaste>
+}
+
+export interface MapPhotoTaste {
+  id: string
+  styles: string[]
+  colors: string[]
+  summary: string
+  savedAt: number
 }
 
 const KEY = 'loupe:map:v1'
@@ -54,7 +64,7 @@ function read(): MapData {
   try {
     const raw = localStorage.getItem(KEY)
     const parsed = raw ? JSON.parse(raw) : null
-    return parsed && typeof parsed === 'object' ? { products: parsed.products || {}, brands: parsed.brands || {}, seeded: !!parsed.seeded } : EMPTY
+    return parsed && typeof parsed === 'object' ? { products: parsed.products || {}, brands: parsed.brands || {}, seeded: !!parsed.seeded, photos: parsed.photos || {} } : EMPTY
   }
   catch {
     return EMPTY
@@ -75,6 +85,8 @@ const clamp = (v: number) => Math.max(-3, Math.min(3, Math.round(v * 100) / 100)
 /**
  * 새 대화의 첫 메시지에 Dify 입력(taste)으로 넘기는 저장된 취향. 워크플로의 with_taste가 이 값을 바닥에 깐다.
  * 점수는 대화 안의 평가와 같은 규칙: 좋아요한 상품·저장한 브랜드마다 브랜드 +1, 스타일(브랜드 태그) +0.5
+ * 사진에서 저장한 취향: 스타일은 tags에 +0.5 (좋아요한 상품의 스타일과 같게), 색은 colors에 +0.5.
+ * colors는 지금 워크플로(with_taste)가 아직 읽지 않는 칸이다 — 브랜드 태그와 맞춰 보는 tags에 색을 섞지 않으려고 따로 둔다.
  */
 export function tasteInput(map: MapData) {
   const brands: Record<string, number> = {}
@@ -90,10 +102,17 @@ export function tasteInput(map: MapData) {
     for (const t of b.tags)
       tags[t] = clamp((tags[t] || 0) + 0.5)
   }
-  if (!Object.keys(brands).length && !Object.keys(tags).length)
+  const colors: Record<string, number> = {}
+  for (const ph of Object.values(map.photos ?? {})) {
+    for (const t of ph.styles)
+      tags[t] = clamp((tags[t] || 0) + 0.5)
+    for (const c of ph.colors)
+      colors[c] = clamp((colors[c] || 0) + 0.5)
+  }
+  if (!Object.keys(brands).length && !Object.keys(tags).length && !Object.keys(colors).length)
     return ''
   const liked_urls = Object.values(map.products).sort((a, b) => a.likedAt - b.likedAt).map(p => p.url).slice(-30)
-  return JSON.stringify({ brands, tags, liked_urls })
+  return JSON.stringify({ brands, tags, liked_urls, ...(Object.keys(colors).length ? { colors } : {}) })
 }
 
 export function useMapStore() {
@@ -144,8 +163,16 @@ export function useMapStore() {
   const patchBrand = useCallback((domain: string, patch: Partial<MapBrand>) => update(prev => prev.brands[domain]
     ? { ...prev, brands: { ...prev.brands, [domain]: { ...prev.brands[domain], ...patch } } }
     : prev), [update])
+  const savePhotoTaste = useCallback((ph: MapPhotoTaste) => update(prev => ({ ...prev, photos: { ...prev.photos, [ph.id]: ph } })), [update])
+  const removePhotoTaste = useCallback((id: string) => update((prev) => {
+    if (!prev.photos?.[id])
+      return prev
+    const photos = { ...prev.photos }
+    delete photos[id]
+    return { ...prev, photos }
+  }), [update])
   const markSeeded = useCallback(() => update(prev => prev.seeded ? prev : { ...prev, seeded: true }), [update])
   const reset = useCallback(() => update(() => ({ ...EMPTY, seeded: true })), [update])
 
-  return { map, ready, addProducts, removeProducts, saveBrand, removeBrand, patchBrand, markSeeded, reset }
+  return { map, ready, addProducts, removeProducts, saveBrand, removeBrand, patchBrand, savePhotoTaste, removePhotoTaste, markSeeded, reset }
 }
