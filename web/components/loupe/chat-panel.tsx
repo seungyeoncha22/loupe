@@ -7,40 +7,39 @@ import { ProductAnswer } from '@/app/components/fashion/product-answer'
 import { NoMatchAnswer } from '@/app/components/fashion/no-match-answer'
 import { OutfitAnswer } from '@/app/components/fashion/outfit-answer'
 import type { ParsedMessage } from './derive'
-import { FeltLoupe, tiltOf } from './felt'
 import { PhotoButton, PhotoJobView, PhotoUserMessage, usePhotoSearch } from './photo-search'
 import { imageFrom } from './photo-store'
+import { FailNote, failButton } from './fail-note'
 
 const SUGGESTIONS = ['빈티지한 아우터 추천해줘', '코이세이오랑 비슷한 브랜드', '페미닌한 브랜드 뭐 있어?']
 
 function Pending() {
   return (
-    <div className="bubble-bot inline-flex items-center gap-1.5" role="status" aria-label="답변을 찾는 중">
-      {[0, 1, 2].map(i => <span key={i} className="h-2.5 w-2.5 rounded-full bg-pink [animation:hop_1s_ease-in-out_infinite]" style={{ animationDelay: `${i * 160}ms` }} />)}
+    <div className="flex items-center gap-1.5 py-2" role="status" aria-label="답변을 찾는 중">
+      {[0, 1, 2].map(i => <span key={i} className="h-1.5 w-1.5 animate-pulse rounded-full bg-ink/40" style={{ animationDelay: `${i * 160}ms` }} />)}
     </div>
   )
 }
 
-/** 답을 못 받았을 때 (오류·시간 초과). 원래 오류는 콘솔에만 남기고, 화면엔 짧은 안내와 다시 보내기 */
+/** 답을 못 받았을 때 (오류 이벤트·HTTP 오류·60초 무응답) */
 function FailedAnswer({ onRetry, disabled }: { onRetry: () => void, disabled: boolean }) {
   return (
-    <div className="bubble-bot max-w-[92%] space-y-3 text-[15px] leading-relaxed" role="alert">
-      <p>지금 답을 가져오지 못했어요. 잠시 후 다시 보내 주세요.</p>
-      <button type="button" onClick={onRetry} disabled={disabled} className="jelly jelly--sky jelly--sm">
-        <RotateCcw className="h-4 w-4" strokeWidth={2.75} strokeLinecap="round" />
+    <FailNote text="지금 답을 가져오지 못했어요. 잠시 후 다시 보내 주세요.">
+      <button type="button" onClick={onRetry} disabled={disabled} className={failButton}>
+        <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.75} />
         다시 보내기
       </button>
-    </div>
+    </FailNote>
   )
 }
 
-function Message({ m, onRetry, responding, annotate }: { m: ParsedMessage, onRetry: (id: string) => void, responding: boolean, /** 손그림 강조를 켤 메시지 (가장 최근 코디) */ annotate: boolean }) {
+function Message({ m, onRetry, responding }: { m: ParsedMessage, onRetry: (id: string) => void, responding: boolean }) {
   if (m.role === 'user') {
     if (m.photo)
       return <PhotoUserMessage text={m.text} photo={m.photo} />
     return (
       <div className="flex justify-end">
-        <p className="bubble-me max-w-[85%] text-[15px] leading-relaxed">{m.text}</p>
+        <p className="max-w-[85%] rounded-[18px] rounded-br-[4px] bg-ink px-4 py-2.5 text-[14px] leading-relaxed text-paper">{m.text}</p>
       </div>
     )
   }
@@ -52,14 +51,14 @@ function Message({ m, onRetry, responding, annotate }: { m: ParsedMessage, onRet
   if (p?.type === 'brands')
     return <BrandAnswer data={p} />
   if (p?.type === 'outfit')
-    return <OutfitAnswer data={p} annotate={annotate} />
+    return <OutfitAnswer data={p} />
   if (p?.type === 'no_match')
     return <NoMatchAnswer data={p} body={m.body} />
   // 응답 중에는 데이터 블록이 오기 전 마크다운이 잠깐 보이지 않게 로딩만 표시
   if (m.pending || !m.body)
     return <Pending />
   return (
-    <div className="bubble-bot max-w-[92%] text-[15px] leading-relaxed [&_p]:my-1">
+    <div className="max-w-[92%] text-[14px] leading-relaxed [&_p]:my-1">
       <StreamdownMarkdown content={m.body} />
     </div>
   )
@@ -108,9 +107,6 @@ export function ChatPanel({ messages, responding, restoring, onSend, onRetry }: 
       el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' })
   }, [messages.length, messages[messages.length - 1]?.pending, messages[messages.length - 1]?.error, photo.job?.status])
 
-  // 손그림 강조는 한 화면 3개 이하라 가장 최근 코디 하나에만 (기준 동그라미 + 메모 형광펜 = 2개)
-  const latestOutfit = [...messages].reverse().find(m => m.payload?.type === 'outfit')?.id
-
   const submit = () => {
     if (!draft.trim() || responding)
       return
@@ -145,46 +141,41 @@ export function ChatPanel({ messages, responding, restoring, onSend, onRetry }: 
       }}
     >
       {dragging && (
-        <div className="pointer-events-none absolute inset-2 z-20 grid place-items-center rounded-[26px] border-[3px] border-dashed border-ink bg-sky-soft/85" aria-hidden>
-          <span className="sticker sticker--lemon rotate-[-3deg] text-[18px]">{photoBlocked ? '답변이 끝나면 놓아 주세요' : '여기에 사진을 놓으면 찾아 줄게요'}</span>
+        <div className="pointer-events-none absolute inset-2 z-20 grid place-items-center rounded-[6px] border border-dashed border-ink/50 bg-paper/90" aria-hidden>
+          <span className="font-serif text-2xl italic">{photoBlocked ? '답변이 끝나면 놓아 주세요' : '여기에 사진을 놓으면 찾아 줄게요'}</span>
         </div>
       )}
-      <div ref={listRef} className="min-h-0 flex-1 space-y-7 overflow-y-auto overscroll-contain [scrollbar-gutter:stable] px-4 pb-6 pt-6 sm:px-5">
+      <div ref={listRef} className="min-h-0 flex-1 space-y-7 overflow-y-auto overscroll-contain px-5 pb-6 pt-6">
         {/* 첫 사진을 분석하는 동안에는 인사 대신 사진 미리보기가 보이게 */}
         {!restoring && messages.length === 0 && !photo.job && (
           <div className="flex h-full flex-col justify-end gap-5 pb-4">
-            <FeltLoupe size={64} className="rotate-[-6deg]" />
-            <p className="font-jua text-[32px] leading-[1.15]">
+            <p className="font-serif text-4xl leading-[1.05]">
               무엇을
               <br />
-              디깅해 볼까요?
+              <span className="italic">들여다볼까요?</span>
             </p>
-            <p className="font-gaegu text-[18px] font-bold leading-relaxed text-ink-soft">원하는 옷이나 좋아하는 스타일, 브랜드를 말해 주세요. 좋아요를 누를수록 취향 보드가 채워져요.</p>
-            <div className="flex flex-wrap gap-3">
-              {SUGGESTIONS.map((s, i) => (
-                <button key={s} type="button" onClick={() => onSend(s)} style={{ rotate: tiltOf(i + 1) }}
-                  className="sticker min-h-[44px] text-[16px] transition-transform hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-ink"
-                >
+            <p className="text-[13px] leading-relaxed text-ink/60">원하는 옷이나 좋아하는 스타일, 브랜드를 말해 주세요. 좋아요를 누를수록 취향 지도가 채워져요. 사진으로도 찾을 수 있어요.</p>
+            <div className="flex flex-wrap gap-2">
+              {SUGGESTIONS.map(s => (
+                <button key={s} type="button" onClick={() => onSend(s)} className="rounded-full border border-ink/25 px-3.5 py-1.5 text-[12.5px] transition-colors hover:border-ink hover:bg-ink hover:text-paper">
                   {s}
                 </button>
               ))}
             </div>
           </div>
         )}
-        {messages.map(m => <Message key={m.id} m={m} onRetry={onRetry} responding={responding} annotate={m.id === latestOutfit} />)}
+        {messages.map(m => <Message key={m.id} m={m} onRetry={onRetry} responding={responding} />)}
         {photo.job && <PhotoJobView job={photo.job} onRetry={photo.retry} onPick={photo.start} retryDisabled={photoBlocked} />}
       </div>
-      {/* 입력창은 기울이지 않는다 */}
       <form
-        className="border-t-[3px] border-ink bg-sheet p-3"
+        className="border-t border-ink/10 p-3"
         onSubmit={(e) => {
           e.preventDefault()
           submit()
         }}
       >
-        <div className="flex items-end gap-2">
+        <div className="flex items-end gap-2 rounded-[22px] border border-ink/20 bg-card py-2 pl-2 pr-4 focus-within:border-ink">
           <PhotoButton onFile={photo.start} disabled={photoBlocked} />
-          <div className="flex min-w-0 flex-1 items-end gap-2 rounded-[26px] border-[3px] border-ink bg-white py-1.5 pl-4 pr-1.5 focus-within:shadow-[0_0_0_3px_var(--pink-soft)]">
           <textarea
             value={draft}
             rows={1}
@@ -199,12 +190,11 @@ export function ChatPanel({ messages, responding, restoring, onSend, onRetry }: 
                 submit()
               }
             }}
-            className="max-h-32 min-h-[44px] min-w-0 flex-1 resize-none bg-transparent py-2.5 text-[16px] leading-relaxed outline-none placeholder:text-ink-soft/70"
+            className="max-h-32 min-h-[28px] min-w-0 flex-1 resize-none bg-transparent py-1 text-[14px] leading-relaxed outline-none placeholder:text-ink/35"
           />
-          <button type="submit" aria-label="보내기" disabled={!draft.trim() || responding} className="jelly jelly--round jelly--sm shrink-0">
-            <ArrowUp className="h-5 w-5" strokeWidth={3} strokeLinecap="round" />
+          <button type="submit" aria-label="보내기" disabled={!draft.trim() || responding} className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-ink text-paper transition-opacity disabled:opacity-25">
+            <ArrowUp className="h-4 w-4" strokeWidth={1.75} />
           </button>
-          </div>
         </div>
       </form>
     </div>

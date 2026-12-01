@@ -227,8 +227,8 @@ function ProductNode({ n, hovered, onHover, onOpen, reduce, delay }: {
       <clipPath id={`clip-${p.code}`}>
         <motion.circle cx={0} cy={0} initial={false} animate={{ r }} transition={t} />
       </clipPath>
-      {hovered && <circle r={r + 10} fill="color-mix(in srgb, var(--ink) 6%, transparent)" />}
-      <motion.circle cx={0} cy={0} initial={false} animate={{ r }} transition={t} fill="#fff" />
+      {hovered && <circle r={r + 10} fill="hsl(var(--ink) / 0.06)" />}
+      <motion.circle cx={0} cy={0} initial={false} animate={{ r }} transition={t} fill="hsl(var(--card))" />
       {p.image && (
         <motion.image
           href={p.image}
@@ -244,9 +244,9 @@ function ProductNode({ n, hovered, onHover, onOpen, reduce, delay }: {
         cy={0}
         fill="none"
         initial={false}
-        animate={{ r, strokeWidth: hovered ? 3.5 : 3 }}
+        animate={{ r, strokeWidth: hovered ? 1.5 : p.explore ? 2.5 : 1 }}
         transition={t}
-        stroke={p.explore ? 'var(--pink)' : 'var(--ink)'}
+        stroke={p.explore ? 'hsl(var(--brass))' : hovered ? 'hsl(var(--ink))' : 'hsl(var(--ink) / 0.55)'}
       />
     </motion.g>
   )
@@ -284,31 +284,30 @@ function BrandNode({ n, selected, onClick, reduce, font, note }: {
       }}
       onKeyDown={e => (e.key === 'Enter' || e.key === ' ') && onClick()}
     >
-      {selected && <circle r={n.r + 8} fill="none" stroke="var(--pink)" strokeWidth={3} strokeDasharray="2 6" strokeLinecap="round" />}
+      {selected && <circle r={n.r + 9} fill="none" stroke="hsl(var(--brass) / 0.5)" strokeWidth={1} />}
       <circle
         r={n.r}
-        fill={ghost ? 'var(--sheet)' : n.external ? 'var(--lemon)' : '#fff'}
-        stroke={ghost ? 'var(--ink-soft)' : 'var(--ink)'}
-        strokeWidth={ghost ? 2 : 3}
-        strokeDasharray={ghost ? '5 6' : undefined}
-        strokeLinecap="round"
+        fill={ghost ? 'hsl(var(--paper))' : 'hsl(var(--card))'}
+        stroke={ghost ? 'hsl(var(--ink) / 0.45)' : 'hsl(var(--brass))'}
+        strokeWidth={ghost ? 1 : selected ? 2.5 : 1.5}
+        strokeDasharray={ghost ? '4 4' : undefined}
       >
         {n.kind === 'loading' && !reduce && <animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="6s" repeatCount="indefinite" />}
       </circle>
-      <text textAnchor="middle" dominantBaseline="central" className={`font-jua ${ghost ? 'fill-ink-soft' : 'fill-ink'}`} fontSize={n.kind === 'loading' ? font(9.5) : fontSize}>
+      <text textAnchor="middle" dominantBaseline="central" className={ghost ? 'fill-ink/80' : 'fill-ink'} fontSize={n.kind === 'loading' ? font(9.5) : fontSize} fontWeight={n.kind === 'loading' ? 400 : 600}>
         {lines.map((l, i) => <tspan key={l} x={0} y={top + i * lineH}>{l}</tspan>)}
       </text>
-      {n.external && <text y={top + (lines.length - 1) * lineH + fontSize * 1.1} textAnchor="middle" dominantBaseline="central" className="fill-pink-deep" fontSize={font(8.5) * 0.85} letterSpacing="0.05em">{note || '미수록'}</text>}
-      {n.kind === 'candidate' && !n.external && <text y={n.r - 9} textAnchor="middle" dominantBaseline="central" className="fill-pink-deep" fontSize={11}>+</text>}
+      {n.external && <text y={top + (lines.length - 1) * lineH + fontSize * 1.1} textAnchor="middle" dominantBaseline="central" className="fill-brass" fontSize={font(8.5) * 0.85} letterSpacing="0.05em">{note || '미수록'}</text>}
+      {n.kind === 'candidate' && !n.external && <text y={n.r - 9} textAnchor="middle" dominantBaseline="central" className="fill-brass" fontSize={11}>+</text>}
     </motion.g>
   )
 }
 
 const EDGE_STYLE: Record<EdgeKind, { stroke: string, width: number, dash?: string }> = {
-  tree: { stroke: 'color-mix(in srgb, var(--ink) 35%, transparent)', width: 2.5, dash: '1 7' }, // 바느질 점선
-  cross: { stroke: 'color-mix(in srgb, var(--sky) 60%, transparent)', width: 2, dash: '4 7' },
-  dig: { stroke: 'var(--pink)', width: 3 },
-  candidate: { stroke: 'color-mix(in srgb, var(--pink) 70%, transparent)', width: 2.5, dash: '5 6' },
+  tree: { stroke: 'hsl(var(--ink) / 0.18)', width: 1 },
+  cross: { stroke: 'hsl(var(--ink) / 0.13)', width: 1, dash: '3 5' },
+  dig: { stroke: 'hsl(var(--brass))', width: 2 },
+  candidate: { stroke: 'hsl(var(--brass) / 0.55)', width: 1.25, dash: '4 4' },
 }
 
 interface ZoomT { k: number, x: number, y: number }
@@ -422,15 +421,15 @@ export function TasteMap({ products, brands = [], candidates = [], loadingFrom =
         {label && (
           <motion.div
             key={label.p.code}
-            className="pointer-events-none absolute z-10 w-max max-w-[240px] rounded-[14px] border-[3px] border-ink bg-white px-3 py-1.5 text-center shadow-[3px_3px_0_var(--pink-felt)]"
+            className="pointer-events-none absolute z-10 w-max max-w-[240px] rounded-full border border-ink/15 bg-paper/90 px-3 py-1.5 text-center shadow-sm backdrop-blur-sm"
             style={{ left: label.left, top: label.top, x: '-50%' }} // motion이 transform을 쓰므로 가운데 정렬도 motion으로
             initial={{ opacity: 0, y: -4 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0 }}
             transition={{ duration: reduce ? 0 : 0.18 }}
           >
-            <div className="truncate text-[14px] leading-tight text-ink">{label.p.name}</div>
-            <div className="truncate font-gaegu text-[14px] font-bold text-pink-deep">{label.p.brand}</div>
+            <div className="truncate text-[12px] font-semibold leading-tight text-ink">{label.p.name}</div>
+            <div className="truncate text-[10px] uppercase tracking-[0.14em] text-ink/55">{label.p.brand}</div>
           </motion.div>
         )}
       </AnimatePresence>
@@ -439,13 +438,13 @@ export function TasteMap({ products, brands = [], candidates = [], loadingFrom =
           <motion.button
             type="button"
             onClick={resetZoom}
-            className="jelly jelly--white jelly--sm absolute bottom-1 right-0 z-10"
+            className="absolute bottom-0 right-0 z-10 inline-flex items-center gap-1.5 rounded-full border border-ink/20 bg-paper/90 px-3 py-1.5 text-[12px] text-ink/70 backdrop-blur-sm hover:border-ink hover:text-ink"
             initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 6 }}
             transition={{ duration: reduce ? 0 : 0.2 }}
           >
-            <Maximize2 className="h-4 w-4" strokeWidth={2.5} />
+            <Maximize2 className="h-3.5 w-3.5" strokeWidth={1.5} />
             전체 보기
           </motion.button>
         )}
@@ -474,7 +473,7 @@ export function TasteMap({ products, brands = [], candidates = [], loadingFrom =
               transition={move}
               textAnchor="middle"
               dominantBaseline="central"
-              className={`pointer-events-none font-gaegu font-bold ${l.empty ? 'fill-ink/40' : 'fill-ink-soft'}`}
+              className={`pointer-events-none ${l.empty ? 'fill-ink/30' : 'fill-ink/50'}`}
               fontSize={px ? 11 / px : 12}
               letterSpacing="0.2em"
             >
@@ -512,14 +511,14 @@ export function TasteMap({ products, brands = [], candidates = [], loadingFrom =
                 {n.kind === 'user'
                   ? (
                     <>
-                      <circle r={n.r} fill="var(--pink-felt)" stroke="var(--ink)" strokeWidth={3} filter="url(#fuzz)" />
-                      <text textAnchor="middle" dominantBaseline="central" className="fill-ink font-bubble" fontSize={24}>you</text>
+                      <circle r={n.r} fill="hsl(var(--ink))" />
+                      <text textAnchor="middle" dominantBaseline="central" className="fill-paper font-serif italic" fontSize={24}>you</text>
                     </>
                   )
                   : (
                     <>
-                      <motion.circle initial={false} animate={{ r: n.r }} transition={move} fill="var(--sky-soft)" stroke="var(--ink)" strokeWidth={2.5} />
-                      <text textAnchor="middle" dominantBaseline="central" className="fill-ink font-jua" fontSize={font(13)}>{n.label}</text>
+                      <motion.circle initial={false} animate={{ r: n.r }} transition={move} fill="hsl(var(--card))" stroke="hsl(var(--ink) / 0.7)" strokeWidth={1} />
+                      <text textAnchor="middle" dominantBaseline="central" className="fill-ink" fontSize={font(13)} fontWeight={500}>{n.label}</text>
                     </>
                   )}
               </motion.g>

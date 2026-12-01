@@ -13,7 +13,7 @@ function PanelShell({ label, children }: { label: string, children: ReactNode })
   return (
     <motion.aside
       aria-label={label}
-      className="note absolute inset-x-0 bottom-0 z-20 max-h-[72%] overflow-y-auto p-4 lg:inset-x-auto lg:bottom-auto lg:right-0 lg:top-0 lg:max-h-full lg:w-[340px]"
+      className="absolute inset-x-0 bottom-0 z-20 max-h-[72%] overflow-y-auto rounded-[6px] border border-ink/15 bg-paper/95 p-4 shadow-[0_20px_50px_-30px_hsl(var(--ink)/0.5)] backdrop-blur-sm lg:inset-x-auto lg:bottom-auto lg:right-0 lg:top-0 lg:max-h-full lg:w-[330px]"
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: 8 }}
@@ -31,16 +31,16 @@ function Head({ ko, en, url, external, note, onClose }: { ko: string, en: string
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-            <a href={url} target="_blank" rel="noopener noreferrer" className="font-jua text-[24px] leading-tight hover:underline">{ko}</a>
-            {external && <span className="sticker sticker--lemon rotate-[3deg] !px-2 !py-0 text-[14px]">미수록</span>}
+            <a href={url} target="_blank" rel="noopener noreferrer" className="font-serif text-2xl leading-none hover:underline">{ko}</a>
+            {external && <span className="rounded-full border border-brass/60 px-1.5 py-px text-[10px] text-brass">미수록</span>}
           </div>
-          {en && en.toLowerCase() !== ko.toLowerCase() && <div className="font-gaegu text-[15px] font-bold text-ink-soft">{en}</div>}
+          {en && en.toLowerCase() !== ko.toLowerCase() && <div className="mt-1 text-[10px] uppercase tracking-[0.18em] text-ink/45">{en}</div>}
         </div>
-        <button type="button" onClick={onClose} aria-label="패널 닫기" className="jelly jelly--white jelly--round jelly--sm -mr-1 -mt-1 shrink-0">
-          <X className="h-5 w-5" strokeWidth={2.75} strokeLinecap="round" />
+        <button type="button" onClick={onClose} aria-label="패널 닫기" className="-mr-1 -mt-1 grid h-8 w-8 shrink-0 place-items-center rounded-full hover:bg-ink/5">
+          <X className="h-4 w-4" strokeWidth={1.5} />
         </button>
       </div>
-      {note && <div className="mt-1.5 font-gaegu text-[16px] font-bold text-pink-deep">{note}</div>}
+      {note && <div className="mt-1.5 text-[11.5px] text-brass">{note}</div>}
     </>
   )
 }
@@ -51,16 +51,16 @@ function Products({ info }: { info?: BrandInfo }) {
     return null
   return (
     <Carousel opts={{ align: 'start', dragFree: true }} className="mt-3 w-full">
-      <CarouselContent className="-ml-3 py-1">
+      <CarouselContent className="-ml-2">
         {products.map(p => (
-          <CarouselItem key={p.url} className="basis-[40%] pl-3 lg:basis-[46%]">
-            <ProductTile name={p.name} price={p.price != null ? `${p.price.toLocaleString('ko-KR')}원` : ''} image={p.image} url={p.url} nameInLabel="never" />
-            <a href={p.url} target="_blank" rel="noopener noreferrer" className="mt-1.5 line-clamp-2 block text-[14px] leading-snug hover:underline">{p.name}</a>
+          <CarouselItem key={p.url} className="basis-[40%] pl-2 lg:basis-[46%]">
+            <ProductTile name={p.name} price={p.price != null ? `${p.price.toLocaleString('ko-KR')}원` : ''} image={p.image} url={p.url} nameInLabel="never" className="border border-ink/10" />
+            <a href={p.url} target="_blank" rel="noopener noreferrer" className="mt-1 line-clamp-2 block text-[11px] leading-snug text-ink/70 hover:underline">{p.name}</a>
           </CarouselItem>
         ))}
       </CarouselContent>
-      <CarouselPrevious className="left-1 top-[38%] hidden h-11 w-11 border-[3px] border-ink bg-white shadow-none sm:flex" />
-      <CarouselNext className="right-1 top-[38%] hidden h-11 w-11 border-[3px] border-ink bg-white shadow-none sm:flex" />
+      <CarouselPrevious className="left-1 top-[38%] hidden h-7 w-7 border-ink/20 bg-paper/90 shadow-none sm:flex" />
+      <CarouselNext className="right-1 top-[38%] hidden h-7 w-7 border-ink/20 bg-paper/90 shadow-none sm:flex" />
     </Carousel>
   )
 }
@@ -69,19 +69,19 @@ function Products({ info }: { info?: BrandInfo }) {
 function Links({ url, instagram }: { url: string, instagram?: string }) {
   const host = url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')
   return (
-    <div className="mt-3 space-y-1 text-[15px]">
-      <a href={url} target="_blank" rel="noopener noreferrer" className="flex min-h-[44px] items-center gap-2 hover:underline">
-        <ExternalLink className="h-3.5 w-3.5 shrink-0" strokeWidth={2.5} />
+    <div className="mt-3 space-y-1.5 text-[12.5px]">
+      <a href={url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-ink/75 hover:text-ink hover:underline">
+        <ExternalLink className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
         자사몰
         {' '}
-        <span className="truncate text-ink-soft">{host}</span>
+        <span className="truncate text-ink/50">{host}</span>
       </a>
       {instagram && (
-        <a href={instagram} target="_blank" rel="noopener noreferrer" className="flex min-h-[44px] items-center gap-2 hover:underline">
-          <Instagram className="h-3.5 w-3.5 shrink-0" strokeWidth={2.5} />
+        <a href={instagram} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-ink/75 hover:text-ink hover:underline">
+          <Instagram className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
           인스타그램
           {' '}
-          <span className="truncate text-ink-soft">
+          <span className="truncate text-ink/50">
             @
             {instagram.replace(/^https?:\/\/(www\.)?instagram\.com\//, '').replace(/\/$/, '')}
           </span>
@@ -101,20 +101,20 @@ function RequestStatus({ info, onRequest }: { info?: RequestInfo, onRequest: () 
       <button
         type="button"
         onClick={onRequest}
-        className="jelly jelly--lemon jelly--sm"
+        className="inline-flex items-center gap-1.5 rounded-full border border-brass/70 px-3.5 py-2 text-[12.5px] text-brass transition-colors hover:bg-brass hover:text-paper"
       >
-        <Send className="h-4 w-4" strokeWidth={2.5} />
+        <Send className="h-3.5 w-3.5" strokeWidth={1.5} />
         {info?.status === 'error' ? '다시 요청' : '추가 요청'}
       </button>
     )
   }
   const s = info.status
-  const tone = s === 'added' ? 'bg-lime-soft text-lime-ink' : s === 'rejected' || s === 'gave_up' ? 'bg-white text-ink-soft' : 'bg-lemon text-ink'
+  const tone = s === 'added' ? 'border-ink bg-ink text-paper' : s === 'rejected' || s === 'gave_up' ? 'border-ink/25 text-ink/55' : 'border-brass/70 text-brass'
   const Icon = s === 'added' ? Check : s === 'rejected' || s === 'gave_up' ? Ban : s === 'queued' || s === 'adding' || s === 'failed' ? Clock : Loader2
   return (
     <span className="inline-flex items-center gap-1.5" role="status">
-      <span className={`inline-flex items-center gap-1.5 rounded-full border-[3px] border-white px-3 py-1.5 font-jua text-[14px] shadow-[0_3px_0_rgba(43,27,36,.15)] ${tone}`}>
-        <Icon className={`h-4 w-4 ${Icon === Loader2 ? 'animate-spin' : ''}`} strokeWidth={2.5} />
+      <span className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[12px] ${tone}`}>
+        <Icon className={`h-3.5 w-3.5 ${Icon === Loader2 ? 'animate-spin' : ''}`} strokeWidth={1.75} />
         {requestLabel(s)}
       </span>
     </span>
@@ -136,21 +136,21 @@ function RequestNote({ info }: { info?: RequestInfo }) {
           : info.status === 'rejected' || info.status === 'gave_up'
             ? info.reason
             : ''
-  return text ? <p className="mt-2 font-gaegu text-[16px] font-bold leading-snug text-ink-soft">{text}</p> : null
+  return text ? <p className="mt-2 text-[11.5px] leading-relaxed text-ink/55">{text}</p> : null
 }
 
 function Why({ reason, mood }: { reason?: string, mood?: string[] }) {
   if (!reason && !mood?.length)
     return null
   return (
-    <div className="mt-3 space-y-2 rounded-[14px] bg-pink-soft/60 p-3">
+    <div className="mt-3 space-y-2 border-l border-brass/50 pl-3">
       {mood && mood.length > 0 && (
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="font-gaegu text-[15px] font-bold text-ink-soft">공통 무드</span>
-          {mood.map(m => <span key={m} className="rounded-full border-2 border-white bg-white px-2.5 py-0.5 text-[13px]">{m}</span>)}
+          <span className="text-[11px] text-ink/50">공통 무드</span>
+          {mood.map(m => <span key={m} className="rounded-full bg-ink/[0.06] px-2 py-0.5 text-[11.5px]">{m}</span>)}
         </div>
       )}
-      {reason && <p className="font-gaegu text-[16px] font-bold leading-snug">{reason}</p>}
+      {reason && <p className="text-[12.5px] leading-relaxed text-ink/75">{reason}</p>}
     </div>
   )
 }
@@ -171,20 +171,20 @@ export function BrandPanel({ brand, info, external, fromKo, request, onRequest, 
   return (
     <PanelShell label={`${brand.ko} 브랜드`}>
       <Head ko={brand.ko} en={brand.en} url={brand.url} external={external} note={fromKo && `${fromKo}에서 디깅해 찾은 브랜드`} onClose={onClose} />
-      {brand.tags.length > 0 && <div className="mt-2 flex flex-wrap gap-1.5">{brand.tags.map(t => <span key={t} className="rounded-full bg-sky-soft px-2.5 py-0.5 text-[13px]">{t}</span>)}</div>}
+      {brand.tags.length > 0 && <div className="mt-2 text-[12px] text-ink/60">{brand.tags.join(' · ')}</div>}
       {external ? <Links url={brand.url} instagram={brand.instagram} /> : <Products info={info} />}
-      <div className="mt-4 flex flex-wrap items-center gap-2.5">
+      <div className="mt-4 flex flex-wrap items-center gap-2">
         <button
           type="button"
           onClick={onDig}
           disabled={digging}
-          className="jelly jelly--sky jelly--sm"
+          className="inline-flex items-center gap-1.5 rounded-full bg-ink px-4 py-2 text-[12.5px] text-paper transition-opacity hover:bg-ink/85 disabled:opacity-40"
         >
-          <Pickaxe className="h-4 w-4" strokeWidth={2.5} />
+          <Pickaxe className="h-3.5 w-3.5" strokeWidth={1.5} />
           {digging ? '파 보는 중…' : '비슷한 브랜드 더 파보기'}
         </button>
         {external && <RequestStatus info={request} onRequest={onRequest} />}
-        <button type="button" onClick={onUnsave} className="min-h-[44px] rounded-full px-3 text-[15px] text-ink-soft hover:text-ink hover:underline">저장 취소</button>
+        <button type="button" onClick={onUnsave} className="rounded-full px-3 py-2 text-[12.5px] text-ink/55 hover:text-ink hover:underline">저장 취소</button>
       </div>
       {external && <RequestNote info={request} />}
     </PanelShell>
@@ -215,13 +215,13 @@ export function CandidatePanel({ ko, en, url, instagram, external, fromKo, info,
       <Head ko={ko} en={en} url={url} external={external} note={`${fromKo}에서 파 본 후보${external ? ' · 웹 검색' : ''}`} onClose={onDismiss} />
       <Why reason={reason} mood={mood} />
       {external ? <Links url={url} instagram={instagram} /> : <Products info={info} />}
-      <div className="mt-4 flex flex-wrap items-center gap-2.5">
-        <button type="button" onClick={onAdd} className="jelly jelly--sky jelly--sm">
-          <Plus className="h-4 w-4" strokeWidth={3} strokeLinecap="round" />
+      <div className="mt-4 flex flex-wrap items-center gap-2">
+        <button type="button" onClick={onAdd} className="inline-flex items-center gap-1.5 rounded-full bg-ink px-4 py-2 text-[12.5px] text-paper hover:bg-ink/85">
+          <Plus className="h-3.5 w-3.5" strokeWidth={1.75} />
           지도에 추가
         </button>
         {external && <RequestStatus info={request} onRequest={onRequest} />}
-        <button type="button" onClick={onDismiss} className="min-h-[44px] rounded-full px-3 text-[15px] text-ink-soft hover:text-ink hover:underline">괜찮아요</button>
+        <button type="button" onClick={onDismiss} className="rounded-full px-3 py-2 text-[12.5px] text-ink/55 hover:text-ink hover:underline">괜찮아요</button>
       </div>
       {external && <RequestNote info={request} />}
     </PanelShell>

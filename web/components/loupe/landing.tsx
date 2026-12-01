@@ -1,142 +1,101 @@
 'use client'
-import { useReducedMotion } from 'motion/react'
-import { useEffect, useRef, useState } from 'react'
-import { FeltHeart, FeltLoupe, StarSticker } from './felt'
+import Lenis from 'lenis'
+import 'lenis/dist/lenis.css'
+import { motion, useReducedMotion, useScroll, useTransform } from 'motion/react'
+import { useEffect, useRef } from 'react'
+import { BlurText } from '@/components/vendor/blur-text'
+import { Lens } from '@/components/vendor/lens'
 
 export interface LensRect { x: number, y: number, r: number }
 
-const EASE = 'cubic-bezier(.45,.05,.2,1)'
-
-/** 앞표지: 분홍 펠트 + 땡땡이 테이프 + 로고 라벨 + 펠트 돋보기 인형 */
-function Cover() {
+/** 렌즈 안쪽 면. Lens가 확대본을 한 번 더 그리므로 배경까지 이 안에 둔다 */
+function LensFace() {
   return (
-    <div className="absolute inset-0 overflow-hidden rounded-[14px_26px_26px_14px] border-[3px] border-ink [backface-visibility:hidden]">
-      <svg className="absolute inset-0 h-full w-full" aria-hidden="true" preserveAspectRatio="none">
-        <rect width="100%" height="100%" fill="var(--pink-felt)" filter="url(#felt)" />
-      </svg>
-      {/* 바느질 점선 */}
-      <div aria-hidden className="absolute inset-3 rounded-[10px_20px_20px_10px] border-[3px] border-dashed border-white/80" />
-      {/* 책등 쪽 땡땡이 천 */}
-      <div aria-hidden className="bg-dots absolute inset-y-0 left-0 w-[11%] border-r-[3px] border-ink bg-pink-soft opacity-90" />
-      <div className="relative flex h-full flex-col items-center justify-center gap-4 pl-[11%] text-center">
-        <div className="sticker rotate-[-3deg] px-5 py-3">
-          <span className="block font-bubble text-[clamp(44px,9vw,76px)] leading-none text-pink-deep">loupe</span>
-        </div>
-        <p className="sticker sticker--lemon rotate-[2deg] text-[17px]">내 취향 디깅 다이어리</p>
-        <FeltLoupe size={96} className="mt-1 rotate-[-6deg]" />
-      </div>
-    </div>
-  )
-}
-
-/** 표지 안쪽 = 왼쪽 페이지 (데스크톱에서 펼치면 보인다) */
-function LeftPage() {
-  return (
-    <div className="bg-lines absolute inset-0 hidden rounded-[26px_14px_14px_26px] border-[3px] border-ink p-[8%] [backface-visibility:hidden] [transform:rotateY(180deg)] md:block">
-      <p className="font-gaegu text-[20px] font-bold leading-[32px] text-ink-soft">
-        인스타 넘기다 우연히 만난
-        <br />
-        작은 브랜드들,
-        <br />
-        이제 내 취향대로 모아 볼래요.
-      </p>
-      <div className="relative mx-auto mt-6 w-[62%] rotate-[-3deg]">
-        <div className="polaroid">
-          <span className="tape tape--dots" />
-          <div className="polaroid__photo grid place-items-center bg-sky-soft">
-            <FeltHeart size={72} />
-          </div>
-          <p className="mt-2 text-center font-gaegu text-[17px] font-bold">오늘의 디깅</p>
-        </div>
-      </div>
-    </div>
-  )
-}
-
-/** 오른쪽 페이지: 시작 버튼 */
-function RightPage({ open, onStart, startRef }: { open: boolean, onStart: () => void, startRef: React.RefObject<HTMLButtonElement> }) {
-  return (
-    <div className="bg-lines absolute inset-0 flex flex-col justify-center gap-5 rounded-[14px_26px_26px_14px] border-[3px] border-ink p-[9%]">
-      <h1 className="font-jua text-[clamp(26px,4.4vw,38px)] leading-tight">
-        무엇을
-        <br />
-        디깅해 볼까요?
-      </h1>
-      <p className="max-w-[22rem] text-[16px] leading-[32px] text-ink-soft">
-        원하는 옷이나 좋아하는 브랜드를 말해 주면, 내 취향에 맞는 작은 국내 브랜드를 대신 찾아 줘요.
-      </p>
-      <div>
-        <button ref={startRef} type="button" onClick={onStart} tabIndex={open ? 0 : -1} className="jelly">
-          디깅 시작하기
-        </button>
-      </div>
-      <span className="sticker sticker--pink absolute bottom-[7%] right-[8%] rotate-[3deg] text-[15px]">좋아요할수록 내 취향 보드가 채워져요</span>
-    </div>
+    <span className="relative grid h-full w-full place-items-center rounded-full bg-[radial-gradient(circle_at_35%_30%,hsl(var(--card))_0%,hsl(var(--paper))_55%,hsl(var(--secondary))_100%)] shadow-[inset_0_0_60px_hsl(var(--ink)/0.06)]">
+      <span aria-hidden className="absolute inset-[7%] rounded-full border border-ink/10" />
+      <span className="flex flex-col items-center gap-3">
+        <span className="font-serif text-4xl italic md:text-5xl">look closer</span>
+        <span className="text-[13px] tracking-wide text-ink/60">눌러서 들여다보기</span>
+      </span>
+    </span>
   )
 }
 
 /**
- * 첫 화면: 펠트 다이어리 표지 → "책 펼치기"를 누르면 표지가 CSS 3D(rotateY)로 넘어가고, 안쪽 페이지의 "디깅 시작하기"로 채팅에 들어간다.
- * 데스크톱은 양면 펼침, 모바일(좁은 화면)은 한 장씩 — 표지가 왼쪽으로 넘어가며 오른쪽 페이지가 드러난다.
- * startAtLens: 채팅에서 돌아올 때는 펼친 상태로 바로 보여 준다.
+ * 첫 화면. 로고 하나 → 스크롤하면 로고가 작아지며 위로, 가운데 큰 동그라미(렌즈)가 천천히 떠오른다.
+ * 스크롤은 Lenis(darkroomengineering/lenis)로 부드럽게, 스크롤 진행에 따른 변화는 motion의 useScroll.
  */
+/** startAtLens: 채팅에서 돌아올 때는 로고가 올라가고 렌즈가 떠 있는 끝 지점에서 바로 보여 준다 */
 export function Landing({ onEnter, startAtLens = false }: { onEnter: (lens: LensRect) => void, startAtLens?: boolean }) {
-  const [open, setOpen] = useState(startAtLens)
-  const startRef = useRef<HTMLButtonElement>(null)
+  const trackRef = useRef<HTMLDivElement>(null)
+  const lensRef = useRef<HTMLButtonElement>(null)
   const reduce = useReducedMotion()
 
   useEffect(() => {
-    if (open)
-      startRef.current?.focus({ preventScroll: true })
-  }, [open])
+    const end = () => Math.max(0, (trackRef.current?.offsetHeight ?? 0) - window.innerHeight)
+    if (startAtLens)
+      window.scrollTo(0, end())
+    if (reduce)
+      return
+    const lenis = new Lenis({ autoRaf: true, lerp: 0.08 })
+    const raf = startAtLens ? requestAnimationFrame(() => lenis.scrollTo(end(), { immediate: true })) : 0
+    return () => {
+      cancelAnimationFrame(raf)
+      lenis.destroy()
+    }
+  }, [reduce, startAtLens])
+
+  const { scrollYProgress: p } = useScroll({ target: trackRef, offset: ['start start', 'end end'] })
+  // 로고: 화면 가운데 큰 글자 → 위쪽 작은 글자
+  const logoScale = useTransform(p, [0, 0.45], [1, 0.26])
+  const logoY = useTransform(p, [0, 0.45], ['0vh', '-40vh'])
+  const hintOpacity = useTransform(p, [0, 0.12], [1, 0])
+  // 렌즈: 아래에서 천천히 떠오름
+  const lensY = useTransform(p, [0.2, 0.8], ['55vh', '0vh'])
+  const lensOpacity = useTransform(p, [0.2, 0.6], [0, 1])
+  const lensScale = useTransform(p, [0.2, 0.8], [0.82, 1])
+  const captionOpacity = useTransform(p, [0.7, 0.9], [0, 1])
 
   const enter = () => {
-    const rect = startRef.current?.getBoundingClientRect()
+    const rect = lensRef.current?.getBoundingClientRect()
     if (rect)
-      onEnter({ x: rect.left + rect.width / 2, y: rect.top + rect.height / 2, r: rect.height / 2 })
+      onEnter({ x: rect.left + rect.width / 2, y: rect.top + rect.height / 2, r: rect.width / 2 })
   }
 
-  const dur = (ms: number) => (reduce ? '0ms' : `${ms}ms`)
-
   return (
-    <div className="bg-grid relative flex min-h-[100svh] flex-col items-center justify-center gap-10 overflow-hidden px-4 py-10">
-      {/* 떠다니는 장식 스티커 4개 (움직이는 건 2개) */}
-      <StarSticker className="anim-twinkle absolute left-[6%] top-[9%]" size={40} />
-      <StarSticker className="absolute bottom-[12%] right-[7%] rotate-12" color="var(--lemon)" size={34} />
-      <FeltHeart className="anim-bob absolute right-[12%] top-[12%] hidden sm:block" size={44} />
-      <span className="sticker absolute bottom-[8%] left-[7%] hidden rotate-[-4deg] text-[15px] md:inline-block">since 2026 · seoul</span>
-
-      <div className="w-full max-w-[min(1000px,100%)]" style={{ perspective: 2400 }}>
-        <div
-          className={`relative mx-auto aspect-[500/640] w-full max-w-[420px] transition-transform md:aspect-[1000/640] md:max-w-none ${open ? '' : 'md:-translate-x-1/4'}`}
-          style={{ transitionDuration: dur(1200), transitionTimingFunction: EASE }}
+    <div ref={trackRef} className="relative h-[280vh]">
+      <div className="sticky top-0 flex h-[100svh] items-center justify-center overflow-hidden">
+        <motion.h1
+          style={{ scale: logoScale, y: logoY }}
+          className="pointer-events-none absolute select-none font-serif text-[30vw] leading-none tracking-[-0.03em] md:text-[19vw]"
         >
-          <div className="absolute inset-0 md:left-1/2 md:w-1/2" aria-hidden={!open}>
-            <RightPage open={open} onStart={enter} startRef={startRef} />
-          </div>
-          <div
-            className="absolute inset-0 transition-transform [transform-style:preserve-3d] md:left-1/2 md:w-1/2"
-            style={{
-              transformOrigin: 'left center',
-              transform: open ? 'rotateY(-178deg)' : 'rotateY(0deg)',
-              transitionDuration: dur(1400),
-              transitionTimingFunction: EASE,
-              pointerEvents: open ? 'none' : undefined,
-            }}
-            aria-hidden={open}
-          >
-            <Cover />
-            <LeftPage />
-          </div>
-        </div>
-      </div>
+          <BlurText text="loupe" delay={110} />
+        </motion.h1>
 
-      <div className="relative z-10 flex h-14 items-center">
-        {!open && (
-          <button type="button" onClick={() => setOpen(true)} className="jelly jelly--lemon">
-            다이어리 펼치기
+        <motion.div style={{ opacity: hintOpacity }} className="absolute bottom-10 flex flex-col items-center gap-2 text-[11px] uppercase tracking-[0.3em] text-ink/50">
+          scroll
+          <span className="block h-8 w-px bg-ink/30" />
+        </motion.div>
+
+        <motion.div style={{ y: lensY, opacity: lensOpacity, scale: lensScale }} className="flex flex-col items-center gap-7">
+          <button
+            ref={lensRef}
+            type="button"
+            onClick={enter}
+            aria-label="들여다보기 시작"
+            className="relative aspect-square w-[min(68vw,420px)] rounded-full border border-ink/80 shadow-[0_30px_80px_-40px_hsl(var(--ink)/0.45)] transition-transform duration-500 ease-out hover:scale-[1.015] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ink focus-visible:ring-offset-8 focus-visible:ring-offset-paper"
+          >
+            {/* 커서를 올리면 렌즈 안이 살짝 확대돼 보인다 (magicui Lens 기반) */}
+            <Lens className="h-full w-full overflow-hidden rounded-full" lensSize={140} zoomFactor={1.4}>
+              <LensFace />
+            </Lens>
           </button>
-        )}
+          <motion.p style={{ opacity: captionOpacity }} className="max-w-[18rem] text-center text-[13px] leading-relaxed text-ink/60">
+            보석과 원단을 들여다보는 둥근 확대경처럼,
+            <br />
+            숨은 브랜드를 가까이 들여다봐요.
+          </motion.p>
+        </motion.div>
       </div>
     </div>
   )

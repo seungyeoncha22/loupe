@@ -27,7 +27,7 @@ export function FlyLayer({ flights, onDone }: { flights: Flight[], onDone: (id: 
               key={f.id}
               src={f.image}
               alt=""
-              className="absolute border-[3px] border-white object-cover shadow-[0_0_0_2px_var(--ink),0_12px_24px_-10px_rgba(90,30,60,.45)]"
+              className="absolute object-cover shadow-[0_12px_30px_-12px_hsl(var(--ink)/0.5)]"
               style={{ left: f.from.x - f.from.size / 2, top: f.from.y - f.from.size / 2, width: f.from.size, height: f.from.size }}
               initial={{ x: 0, y: 0, scale: 1, borderRadius: '6%', opacity: 1 }}
               animate={{

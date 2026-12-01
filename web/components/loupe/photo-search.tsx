@@ -1,5 +1,5 @@
 'use client'
-import { Camera, Check, RotateCcw, Search } from 'lucide-react'
+import { Camera, Check, RotateCcw, Search, X } from 'lucide-react'
 import { useCallback, useRef, useState } from 'react'
 import { useFashion } from '@/app/components/fashion/context'
 import {
@@ -7,7 +7,7 @@ import {
   photoAgainMessage, photoMessage, photoValueLabel,
 } from '@/app/components/fashion/payload'
 import { cn } from '@/lib/utils'
-import { tiltOf } from './felt'
+import { FailNote, failButton } from './fail-note'
 import { PhotoTooLargeError, type StoredPhoto, imageFrom, preparePhoto, savePhoto, usePhotos } from './photo-store'
 
 // ── 사진 받기 → 분석 → 채팅으로 보내기 ──
@@ -80,15 +80,15 @@ export function usePhotoSearch(onSend: (text: string) => void) {
   return { job, busy, start, retry, dismiss: () => setJob(null) }
 }
 
-/** 입력창 옆 "사진으로 찾기" 버튼 (카메라 젤리). 숨은 파일 입력을 연다 */
+/** 입력창 안 "사진으로 찾기" 버튼 (카메라). 숨은 파일 입력을 연다 */
 export function PhotoButton({ onFile, disabled }: { onFile: (file: File) => void, disabled: boolean }) {
   const input = useRef<HTMLInputElement>(null)
   return (
     <>
       <button type="button" onClick={() => input.current?.click()} disabled={disabled} aria-label="사진으로 찾기" title="사진으로 찾기 (끌어놓기·붙여넣기도 돼요)"
-        className="jelly jelly--lemon jelly--round jelly--sm shrink-0"
+        className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-ink/25 text-ink/70 transition-colors hover:border-ink hover:text-ink disabled:opacity-30"
       >
-        <Camera className="h-5 w-5" strokeWidth={2.75} strokeLinecap="round" />
+        <Camera className="h-4 w-4" strokeWidth={1.75} />
       </button>
       <input ref={input} type="file" accept="image/*,.heic,.heif" hidden
         onChange={(e) => {
@@ -102,18 +102,18 @@ export function PhotoButton({ onFile, disabled }: { onFile: (file: File) => void
   )
 }
 
-/** 사용자 쪽 작은 폴라로이드 사진 */
-function PhotoPolaroid({ thumb, label, tilt = 1, className }: { thumb: string, label?: string, tilt?: number, className?: string }) {
+/** 사용자 쪽 사진 미리보기 (얇은 테두리 정사각형) */
+function PhotoThumb({ thumb, label, className }: { thumb: string, label?: string, className?: string }) {
   return (
-    <div className={cn('polaroid w-[136px] !p-1.5 !pb-2', className)} style={{ rotate: tiltOf(tilt) }}>
-      <div className="grid aspect-square place-items-center overflow-hidden rounded-[4px] bg-sky-soft">
+    <div className={cn('w-[120px] overflow-hidden rounded-[4px] border border-ink/15 bg-card', className)}>
+      <div className="grid aspect-square place-items-center">
         {thumb
           // eslint-disable-next-line @next/next/no-img-element
           ? <img src={thumb} alt={label || '올린 사진'} className="h-full w-full object-cover" />
           : (
             // 브라우저가 못 여는 사진(HEIC 등)은 미리보기 대신 카메라 자리표시
-            <span role="img" aria-label="미리보기를 만들 수 없는 사진" className="grid h-12 w-12 place-items-center rounded-full bg-white/80 text-ink-soft">
-              <Camera className="h-6 w-6" strokeWidth={2.5} strokeLinecap="round" aria-hidden />
+            <span role="img" aria-label="미리보기를 만들 수 없는 사진" className="text-ink/35">
+              <Camera className="h-6 w-6" strokeWidth={1.5} aria-hidden />
             </span>
           )}
       </div>
@@ -121,41 +121,36 @@ function PhotoPolaroid({ thumb, label, tilt = 1, className }: { thumb: string, l
   )
 }
 
-/** 분석 중·실패 상태: 사용자 쪽 폴라로이드 미리보기 + "사진 보는 중..." / 실패 말풍선 */
+/** 분석 중·실패 상태: 사용자 쪽 사진 미리보기 + "사진 보는 중..." / 실패 안내 */
 export function PhotoJobView({ job, onRetry, onPick, retryDisabled }: { job: Job, onRetry: () => void, onPick: (file: File) => void, retryDisabled: boolean }) {
   const picker = useRef<HTMLInputElement>(null)
   return (
     <div className="space-y-5">
       {(job.status === 'analyzing' || job.reason !== 'too_large') && (
-        <div className="flex justify-end pr-1">
-          <div className="relative">
-            <PhotoPolaroid thumb={job.thumb} />
-            {job.status === 'analyzing' && (
-              <span className="sticker sticker--lemon absolute -bottom-3 -left-6 rotate-[-4deg] text-[15px]" role="status">
-                사진 보는 중
-                <span className="inline-flex w-5">
-                  {[0, 1, 2].map(i => <span key={i} className="[animation:hop_1s_ease-in-out_infinite]" style={{ animationDelay: `${i * 160}ms` }}>.</span>)}
-                </span>
-              </span>
-            )}
-          </div>
+        <div className="flex flex-col items-end gap-2">
+          <PhotoThumb thumb={job.thumb} />
+          {job.status === 'analyzing' && (
+            <span className="inline-flex items-center gap-1.5 text-[12px] text-ink/55" role="status">
+              사진 보는 중
+              {[0, 1, 2].map(i => <span key={i} className="h-1 w-1 animate-pulse rounded-full bg-ink/40" style={{ animationDelay: `${i * 160}ms` }} />)}
+            </span>
+          )}
         </div>
       )}
       {job.status === 'failed' && (
-        <div className="bubble-bot max-w-[92%] space-y-3 text-[15px] leading-relaxed" role="alert">
-          <p>{FAIL_TEXT[job.reason]}</p>
+        <FailNote text={FAIL_TEXT[job.reason]}>
           {job.image
             ? (
-              <button type="button" onClick={onRetry} disabled={retryDisabled} className="jelly jelly--sky jelly--sm">
-                <RotateCcw className="h-4 w-4" strokeWidth={2.75} strokeLinecap="round" />
+              <button type="button" onClick={onRetry} disabled={retryDisabled} className={failButton}>
+                <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.75} />
                 다시 보내기
               </button>
             )
             : (
               // 같은 사진은 다시 보내도 소용없으니(너무 큼·읽을 수 없음) 다른 사진을 고르게 한다
               <>
-                <button type="button" onClick={() => picker.current?.click()} disabled={retryDisabled} className="jelly jelly--sky jelly--sm">
-                  <Camera className="h-4 w-4" strokeWidth={2.75} strokeLinecap="round" />
+                <button type="button" onClick={() => picker.current?.click()} disabled={retryDisabled} className={failButton}>
+                  <Camera className="h-3.5 w-3.5" strokeWidth={1.75} />
                   다른 사진 고르기
                 </button>
                 <input ref={picker} type="file" accept="image/*,.heic,.heif" hidden
@@ -168,7 +163,7 @@ export function PhotoJobView({ job, onRetry, onPick, retryDisabled }: { job: Job
                 />
               </>
             )}
-        </div>
+        </FailNote>
       )}
     </div>
   )
@@ -184,10 +179,10 @@ export function PhotoUserMessage({ text, photo }: { text: string, photo: { id: s
   return (
     <div className="space-y-5">
       <div className="flex flex-col items-end gap-3">
-        {stored && <PhotoPolaroid thumb={stored.thumb} className={first ? '' : 'w-[88px]'} />}
-        <p className="bubble-me max-w-[85%] text-[15px] leading-relaxed">
+        {stored && <PhotoThumb thumb={stored.thumb} className={first ? '' : 'w-[72px]'} />}
+        <p className="max-w-[85%] rounded-[18px] rounded-br-[4px] bg-ink px-4 py-2.5 text-[14px] leading-relaxed text-paper">
           {text}
-          {!first && <span className="mt-1 block text-[14px] text-white/80">{changed.join(' · ')}</span>}
+          {!first && <span className="mt-0.5 block text-[12.5px] text-paper/65">{changed.join(' · ')}</span>}
         </p>
       </div>
       {first && stored && <PhotoAnalysisCard photo={stored} />}
@@ -200,7 +195,7 @@ const EDITABLE = new Set(['color', 'material', 'fit', 'length'])
 const KEY_NAME: Record<string, string> = { color: '색', material: '소재', fit: '핏', length: '기장' }
 
 /**
- * 분석 결과 카드 (loupe 말풍선 안): 한 줄 요약 + 칩.
+ * 분석 결과 카드: 한 줄 요약 + 칩.
  * - 색·소재·핏·기장 칩: 눌러서 값 바꾸기 (소재는 직접 입력)
  * - 스타일: 분석된 스타일 중 하나 고르기
  * - 다른 아이템으로: 사진 속 다른 아이템(카테고리)으로 바꿔 찾기
@@ -247,21 +242,23 @@ export function PhotoAnalysisCard({ photo }: { photo: StoredPhoto }) {
   const changed = Object.fromEntries(Object.entries(edits).map(([k, e]) => [k, e!.value])) as Partial<Record<PhotoKey, string>>
   const hasChanges = Object.keys(changed).length > 0
 
+  // 바꾼 칩은 금색 테두리, 그대로인 칩은 얇은 점선
   const chipCls = (active: boolean) => cn(
-    'min-h-[44px] rounded-full border-[3px] px-3.5 text-[15px] transition-transform focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ink',
-    active ? 'border-white bg-pink-soft font-jua shadow-[0_0_0_2px_var(--pink-deep)]' : 'border-ink/25 border-dashed bg-white hover:-translate-y-0.5',
+    'rounded-full border px-3 py-1.5 text-[12.5px] transition-colors',
+    active ? 'border-brass bg-brass/10 text-ink' : 'border-dashed border-ink/30 text-ink/75 hover:border-ink/60 hover:text-ink',
   )
+  const label = 'text-[11px] text-ink/50'
 
   return (
-    <div className="bubble-bot max-w-[96%] space-y-3 text-[15px] leading-relaxed sm:max-w-[92%]">
-      <p className="flex items-start gap-2">
-        <Search className="mt-1 h-4 w-4 shrink-0 text-pink-deep" strokeWidth={3} aria-hidden />
+    <div className="max-w-[96%] space-y-3 rounded-[4px] border border-ink/15 bg-card/70 p-4 sm:max-w-[92%]">
+      <p className="flex items-start gap-2 text-[14px] leading-relaxed">
+        <Search className="mt-1 h-3.5 w-3.5 shrink-0 text-brass" strokeWidth={1.75} aria-hidden />
         <span>{photo.summary || '사진 속 아이템을 찾아볼게요.'}</span>
       </p>
 
       <div role="group" aria-label="사진에서 찾은 조건" className="flex flex-wrap items-center gap-2">
         {main.map(c => c.key === 'item'
-          ? <span key={c.i} className="sticker sticker--lemon rotate-[-2deg] text-[15px]">{c.label}</span>
+          ? <span key={c.i} className="font-serif text-lg italic leading-none">{c.label}</span>
           : EDITABLE.has(c.key)
             ? (
               <button key={c.i} type="button" aria-expanded={open === c.i} aria-label={`${KEY_NAME[c.key]} ${shown(c)} 바꾸기`}
@@ -271,7 +268,7 @@ export function PhotoAnalysisCard({ photo }: { photo: StoredPhoto }) {
                 }}
                 className={chipCls(isChanged(c) || open === c.i)}
               >
-                <span className="mr-1 font-gaegu text-[14px] font-bold text-ink-soft">{KEY_NAME[c.key]}</span>
+                <span className="mr-1 text-[11px] text-ink/45">{KEY_NAME[c.key]}</span>
                 {shown(c)}
               </button>
             )
@@ -279,7 +276,7 @@ export function PhotoAnalysisCard({ photo }: { photo: StoredPhoto }) {
       </div>
 
       {openChip && (
-        <div className="rounded-[18px] bg-sky-soft/60 p-3" role="group" aria-label={`${KEY_NAME[openChip.key]} 고르기`}>
+        <div className="border-t border-ink/10 pt-3" role="group" aria-label={`${KEY_NAME[openChip.key]} 고르기`}>
           {openChip.key === 'material'
             ? (
               <form className="flex items-center gap-2" onSubmit={(e) => {
@@ -288,20 +285,20 @@ export function PhotoAnalysisCard({ photo }: { photo: StoredPhoto }) {
               }}
               >
                 <input autoFocus value={draft} onChange={e => setDraft(e.target.value)} aria-label="소재 직접 입력" placeholder="예: 울, 린넨"
-                  className="min-h-[44px] min-w-0 flex-1 rounded-full border-[3px] border-ink bg-white px-4 text-[16px] outline-none"
+                  className="min-w-0 flex-1 rounded-full border border-ink/25 bg-paper px-3.5 py-1.5 text-[14px] outline-none focus:border-ink"
                 />
-                <button type="submit" className="jelly jelly--sky jelly--sm shrink-0">적용</button>
+                <button type="submit" className="shrink-0 rounded-full bg-ink px-4 py-1.5 text-[12.5px] text-paper hover:bg-ink/85">적용</button>
               </form>
             )
             : (
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap gap-1.5">
                 {(PHOTO_OPTIONS[openChip.key as 'fit' | 'length' | 'color'] ?? []).map(([value, label]) => {
                   const current = (edits[openChip.key as PhotoKey]?.chip === openChip.i ? edits[openChip.key as PhotoKey]!.value : openChip.value) === value
                   return (
                     <button key={value} type="button" aria-pressed={current} onClick={() => setEdit(openChip, value)}
-                      className={cn('min-h-[44px] rounded-full border-[3px] px-3.5 text-[15px]', current ? 'border-ink bg-ink text-white' : 'border-white bg-white')}
+                      className={cn('rounded-full border px-3 py-1.5 text-[12.5px] transition-colors', current ? 'border-ink bg-ink text-paper' : 'border-ink/20 text-ink/75 hover:border-ink/60 hover:text-ink')}
                     >
-                      {current && <Check className="-ml-1 mr-1 inline h-4 w-4" strokeWidth={3} aria-hidden />}
+                      {current && <Check className="-ml-0.5 mr-1 inline h-3 w-3" strokeWidth={2} aria-hidden />}
                       {label}
                     </button>
                   )
@@ -313,8 +310,8 @@ export function PhotoAnalysisCard({ photo }: { photo: StoredPhoto }) {
 
       {styles.length > 0 && (
         <div className="space-y-1.5">
-          <p className="font-gaegu text-[15px] font-bold text-ink-soft">스타일 하나로 좁히기</p>
-          <div role="group" aria-label="스타일" className="flex flex-wrap gap-2">
+          <p className={label}>스타일 하나로 좁히기</p>
+          <div role="group" aria-label="스타일" className="flex flex-wrap gap-1.5">
             {styles.map(c => (
               <button key={c.i} type="button" aria-pressed={isChanged(c)} onClick={() => pick(c, 'style')} className={chipCls(isChanged(c))}>{c.label}</button>
             ))}
@@ -324,24 +321,28 @@ export function PhotoAnalysisCard({ photo }: { photo: StoredPhoto }) {
 
       {alts.length > 0 && (
         <div className="space-y-1.5">
-          <p className="font-gaegu text-[15px] font-bold text-ink-soft">다른 아이템으로</p>
-          <div role="group" aria-label="사진 속 다른 아이템으로 찾기" className="flex flex-wrap gap-2">
+          <p className={label}>다른 아이템으로</p>
+          <div role="group" aria-label="사진 속 다른 아이템으로 찾기" className="flex flex-wrap gap-1.5">
             {alts.map(c => (
               <button key={c.i} type="button" aria-pressed={isChanged(c)} onClick={() => pick(c, 'category')} className={chipCls(isChanged(c))}>
                 {c.label}
-                <span className="ml-1 font-gaegu text-[14px] font-bold text-ink-soft">{c.value}</span>
+                <span className="ml-1 text-[11px] text-ink/45">{c.value}</span>
               </button>
             ))}
           </div>
         </div>
       )}
 
-      <div className="flex flex-wrap items-center gap-2.5 pt-1">
-        <button type="button" disabled={!hasChanges || isResponding} onClick={() => send(photoAgainMessage(photo.id, changed))} className="jelly jelly--sky jelly--sm">
+      <div className="flex flex-wrap items-center gap-2 border-t border-ink/10 pt-3">
+        <button type="button" disabled={!hasChanges || isResponding} onClick={() => send(photoAgainMessage(photo.id, changed))}
+          className="rounded-full bg-ink px-4 py-2 text-[12.5px] text-paper transition-opacity hover:bg-ink/85 disabled:opacity-30"
+        >
           이 조건으로 다시 찾기
         </button>
-        <button type="button" aria-pressed={saved} onClick={() => togglePhotoTaste(photo)} className={cn('jelly jelly--sm', saved ? 'jelly--lemon' : 'jelly--white')}>
-          {saved && <Check className="h-4 w-4" strokeWidth={3} aria-hidden />}
+        <button type="button" aria-pressed={saved} onClick={() => togglePhotoTaste(photo)}
+          className={cn('inline-flex items-center gap-1 rounded-full border px-3.5 py-2 text-[12.5px] transition-colors', saved ? 'border-brass bg-brass text-paper hover:bg-brass/85' : 'border-ink/25 text-ink/75 hover:border-ink hover:text-ink')}
+        >
+          {saved && <Check className="h-3.5 w-3.5" strokeWidth={2} aria-hidden />}
           {saved ? '취향에 저장됨' : '이 취향 저장'}
         </button>
       </div>
@@ -349,26 +350,26 @@ export function PhotoAnalysisCard({ photo }: { photo: StoredPhoto }) {
   )
 }
 
-/** 취향 보드: 사진에서 저장한 취향 (사진 썸네일 + 스타일·색). 빼면 다음 새 대화의 taste에서도 빠진다 */
+/** 취향 지도: 사진에서 저장한 취향 (사진 썸네일 + 스타일·색). 빼면 다음 새 대화의 taste에서도 빠진다 */
 export function PhotoTasteShelf({ items, onRemove }: { items: { id: string, styles: string[], colors: string[] }[], onRemove: (id: string) => void }) {
   const thumbs = usePhotos()
   if (!items.length)
     return null
   return (
     <div className="space-y-1.5">
-      <p className="font-jua text-[16px]">사진에서 저장한 취향</p>
-      <ul className="-mx-1 flex gap-3 overflow-x-auto px-1 pb-2 pt-1 [scrollbar-width:none]">
-        {items.map((ph, i) => (
-          <li key={ph.id} className="flex shrink-0 items-center gap-2 rounded-full border-[3px] border-white bg-white py-1 pl-1 pr-1 shadow-[0_4px_0_rgba(43,27,36,.12)]" style={{ rotate: tiltOf(i) }}>
-            <span className="h-9 w-9 overflow-hidden rounded-full bg-sky-soft">
+      <p className="text-[12px] font-medium">사진에서 저장한 취향</p>
+      <ul className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none]">
+        {items.map(ph => (
+          <li key={ph.id} className="flex shrink-0 items-center gap-2 rounded-full border border-ink/15 py-0.5 pl-0.5 pr-1">
+            <span className="h-7 w-7 overflow-hidden rounded-full bg-ink/5">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               {thumbs[ph.id]?.thumb && <img src={thumbs[ph.id].thumb} alt="" className="h-full w-full object-cover" />}
             </span>
-            <span className="max-w-[180px] truncate text-[14px]">{[...ph.styles, ...ph.colors].join(' · ') || '사진 취향'}</span>
+            <span className="max-w-[180px] truncate text-[12px] text-ink/75">{[...ph.styles, ...ph.colors].join(' · ') || '사진 취향'}</span>
             <button type="button" onClick={() => onRemove(ph.id)} aria-label={`사진 취향 ${[...ph.styles, ...ph.colors].join(' ')} 빼기`}
-              className="grid h-11 w-11 place-items-center rounded-full text-ink-soft hover:bg-pink-soft hover:text-ink"
+              className="grid h-7 w-7 place-items-center rounded-full text-ink/45 hover:bg-ink/5 hover:text-ink"
             >
-              <span aria-hidden className="text-[18px] leading-none">×</span>
+              <X className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden />
             </button>
           </li>
         ))}
