@@ -242,3 +242,38 @@ export function parsePhotoTag(text: string): { id: string, adjust: Record<string
   return { id: m[1], adjust }
 }
 export const stripPhotoTag = (text: string) => text.replace(PHOTO_TAG_RE, '').trim()
+
+// ── 체형 즉시 반영 (워크플로 v9) ──
+// 진행 중인 대화에서 체형을 바꾸면 다음 메시지 끝에 [체형:wave]를 붙여 보낸다 ('선택 안 함'은 [체형:none]). 말풍선에서는 숨긴다
+export const bodyTag = (body: string) => ` [체형:${body}]`
+export const BODY_TAG_RE = /\s*\[체형:[a-z]+\]/g
+export const stripBodyTag = (text: string) => text.replace(BODY_TAG_RE, '').trim()
+
+// ── 코디 일부만 바꾸기 (워크플로 v9) ──
+// 바꾸기: "신발 바꿔줘 [코디수정:신발 부츠]" (적은 말이 없으면 [코디수정:신발]), 빼기: "가방은 빼줘" (꼬리표 없이 글로)
+export const EDIT_SLOTS = ['상의', '하의', '아우터', '신발', '가방', '액세서리'] as const
+export type EditSlot = typeof EDIT_SLOTS[number]
+/** 코디 칸 → 바꾸기 칸 이름. 모자는 액세서리 칸. 원피스처럼 목록에 없는 칸은 null (버튼을 달지 않는다) */
+export function editSlotOf(slot: string): EditSlot | null {
+  if (slot === '모자')
+    return '액세서리'
+  return (EDIT_SLOTS as readonly string[]).includes(slot) ? slot as EditSlot : null
+}
+/** 꼬리표 안에 넣을 말: 대괄호는 빼고 띄어쓰기는 하나로 */
+const editWords = (text: string) => text.replace(/[[\]]/g, '').replace(/\s+/g, ' ').trim()
+export const outfitEditMessage = (slot: EditSlot, text = '') => {
+  const words = editWords(text)
+  return `${slot} 바꿔줘 [코디수정:${slot}${words ? ` ${words}` : ''}]`
+}
+/** "가방은 빼줘", "신발은 빼줘", "상의는 빼줘": 받침이 있으면 '은' */
+export function outfitRemoveMessage(slot: EditSlot) {
+  const c = slot.charCodeAt(slot.length - 1)
+  return `${slot}${(c - 0xAC00) % 28 ? '은' : '는'} 빼줘`
+}
+export const OUTFIT_EDIT_TAG_RE = /\s*\[코디수정:[^\]]*\]/g
+/** 코디 수정 꼬리표에서 칸과 적은 말: "[코디수정:신발 부츠]" → { slot: '신발', words: '부츠' } */
+export function parseOutfitEditTag(text: string): { slot: string, words: string } | null {
+  const m = text.match(/\[코디수정:([^\s\]]+)\s*([^\]]*)\]/)
+  return m ? { slot: m[1], words: m[2].trim() } : null
+}
+export const stripOutfitEditTag = (text: string) => text.replace(OUTFIT_EDIT_TAG_RE, '').trim()

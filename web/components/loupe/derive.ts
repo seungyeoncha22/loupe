@@ -1,11 +1,13 @@
 import type { LoupeMessage } from './use-loupe-chat'
-import { BRAND_SAVE_RE, type FashionPayload, type ProductCardData, RATING_BUTTON_RE, parsePhotoTag, splitPayload, stripOutfitTag, stripPhotoTag } from '@/app/components/fashion/payload'
+import { BRAND_SAVE_RE, type FashionPayload, type ProductCardData, RATING_BUTTON_RE, parseOutfitEditTag, parsePhotoTag, splitPayload, stripBodyTag, stripOutfitEditTag, stripOutfitTag, stripPhotoTag } from '@/app/components/fashion/payload'
 
 export interface ParsedMessage extends LoupeMessage {
   body: string
   payload: FashionPayload | null
   /** 사진으로 찾기 메시지: 사진 id와 바꾼 조건 (첫 요청이면 adjust가 비어 있다) */
   photo?: { id: string, adjust: Record<string, string> }
+  /** 코디 일부 바꾸기 메시지: 칸과 적은 말 (말풍선 두 번째 줄) */
+  outfitEdit?: { slot: string, words: string }
 }
 
 export interface KnownProduct extends ProductCardData {
@@ -29,8 +31,10 @@ export function derive(messages: LoupeMessage[]): Derived {
       // 코디 요청의 [코디:code] 꼬리표는 말풍선에서 숨긴다 (워크플로에는 그대로 간다)
       // 사진으로 찾기의 [사진:id ...] 꼬리표도 숨기고, 말풍선에 사진을 보이도록 id를 남긴다
       const photo = parsePhotoTag(m.text) ?? undefined
-      const shown = stripPhotoTag(stripOutfitTag(m.text))
-      return { ...m, text: shown, body: shown, payload: null, ...(photo ? { photo } : {}) }
+      const outfitEdit = parseOutfitEditTag(m.text) ?? undefined
+      // 체형 즉시 반영 [체형:..], 코디 일부 바꾸기 [코디수정:..] 꼬리표도 말풍선에서는 숨긴다
+      const shown = stripBodyTag(stripOutfitEditTag(stripPhotoTag(stripOutfitTag(m.text))))
+      return { ...m, text: shown, body: shown, payload: null, ...(photo ? { photo } : {}), ...(outfitEdit ? { outfitEdit } : {}) }
     }
     const { text, payload } = splitPayload(m.text)
     return { ...m, body: text, payload }

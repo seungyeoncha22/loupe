@@ -3,7 +3,7 @@ import { Eraser, RotateCcw, X } from 'lucide-react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { FashionContext, type SaveableBrand } from '@/app/components/fashion/context'
-import { type PhotoAnalysis, brandSaveMessage, ratingMessage } from '@/app/components/fashion/payload'
+import { type PhotoAnalysis, bodyTag, brandSaveMessage, ratingMessage } from '@/app/components/fashion/payload'
 import { BrandPanel, CandidatePanel } from './brand-panels'
 import { type WebCandidate, reloadBrandsData, useBrandsData } from './brands-data'
 import { accessorySub, nameCategory } from './category'
@@ -16,7 +16,7 @@ import { TasteBoard, boardScreenPosition } from './taste-board'
 import { BrandBoard } from './brand-board'
 import { requestLabel, useBrandRequests } from './use-brand-requests'
 import { useLoupeChat } from './use-loupe-chat'
-import { BodyPicker, useBodyType, withBody } from './body-type'
+import { BodyPicker, type BodyType, useBodyType, withBody } from './body-type'
 import { OutfitBoard, OutfitDialog } from './outfit-board'
 import { useOutfitStore } from './outfit-store'
 import { PhotoTasteShelf } from './photo-search'
@@ -157,6 +157,32 @@ export function ChatShell({ onHome }: { onHome: () => void }) {
   const mapCount = mapProducts.length + mapBrands.length
 
   const { send } = chat
+  // 체형 즉시 반영 (v9): 진행 중인 대화에서 체형을 바꾸면, 사용자가 보내는 다음 메시지 끝에 [체형:..]을 한 번 붙인다.
+  // 새 대화는 첫 메시지의 taste에 체형이 들어가므로 붙이지 않는다. 평가·브랜드 저장 같은 숨은 메시지(send)에는 붙이지 않는다
+  const pendingBody = useRef<string | null>(null)
+  const convRef = useRef(chat.conversationId)
+  convRef.current = chat.conversationId
+  const respondingRef = useRef(chat.responding)
+  respondingRef.current = chat.responding
+  const pickBody = useCallback((b: BodyType) => {
+    if (b === bodyRef.current)
+      return
+    chooseBody(b)
+    pendingBody.current = convRef.current ? b : null
+  }, [chooseBody])
+  const sendUser = useCallback((text: string, opts?: { queue?: boolean }) => {
+    const tag = pendingBody.current
+    if (tag && !respondingRef.current) {
+      pendingBody.current = null
+      send(text + bodyTag(tag), opts)
+      return
+    }
+    send(text, opts)
+  }, [send])
+  const newChat = useCallback(() => {
+    pendingBody.current = null
+    chat.reset()
+  }, [chat])
   const reduce = useReducedMotion()
   const [flights, setFlights] = useState<Flight[]>([])
   const [arriving, setArriving] = useState<string | null>(null)
@@ -215,7 +241,7 @@ export function ChatShell({ onHome }: { onHome: () => void }) {
   const fashion = useMemo(() => ({
     ratings,
     isResponding: chat.responding,
-    send,
+    send: sendUser,
     rate: (n: number, code: string, v: 1 | -1 | 0, source?: HTMLElement) => {
       setLocal(prev => ({ ...prev, [code]: v }))
       send(ratingMessage(n, code, v))
@@ -244,7 +270,7 @@ export function ChatShell({ onHome }: { onHome: () => void }) {
       else
         savePhotoTaste({ id: ph.id, styles: ph.styles, colors: ph.colors, summary: ph.summary, savedAt: Date.now() })
     },
-  }), [ratings, chat.responding, send, launch, d.products, addProducts, removeProducts, savedBrands, saveBrand, unsaveBrand, savedOutfits, outfitStore.toggle, savedPhotos, savePhotoTaste, removePhotoTaste])
+  }), [ratings, chat.responding, send, sendUser, launch, d.products, addProducts, removeProducts, savedBrands, saveBrand, unsaveBrand, savedOutfits, outfitStore.toggle, savedPhotos, savePhotoTaste, removePhotoTaste])
 
   // 브랜드 디깅. "더 파보기" = 수집 브랜드 중 비슷한 곳 2개(유사도 순) + 웹 검색으로 찾은 미수록 브랜드 1~2개.
   // 웹 결과가 없으면 수집 브랜드를 하나 더 보여 준다. 후보는 눌러서 미리 본 뒤 "지도에 추가"해야 저장된다.
@@ -369,14 +395,14 @@ export function ChatShell({ onHome }: { onHome: () => void }) {
           </button>
         ))}
       </div>
-      {view === 'items' && <BodyPicker body={body} onChange={chooseBody} />}
+      {view === 'items' && <BodyPicker body={body} onChange={pickBody} />}
       {view === 'items' && <PhotoTasteShelf items={photoTastes} onRemove={removePhotoTaste} />}
       {view === 'outfits' && <OutfitBoard outfits={outfitStore.outfits} onOpen={setOpenOutfit} className="min-h-0 flex-1" />}
       {view === 'items' && (
         <TasteBoard
           products={mapProducts}
           onOpen={setOpenCode}
-          onAsk={q => send(q)}
+          onAsk={q => sendUser(q)}
           focus={arriving}
           className="min-h-0 flex-1"
         />
@@ -508,7 +534,7 @@ export function ChatShell({ onHome }: { onHome: () => void }) {
             <span className="text-[11px] text-ink/0 transition-colors duration-300 group-hover:text-ink/45 group-focus-visible:text-ink/45">← 처음으로</span>
           </motion.button>
           <div className="flex items-center gap-3">
-            <button type="button" onClick={chat.reset} disabled={chat.responding} className="inline-flex items-center gap-1.5 text-[12px] text-ink/55 hover:text-ink disabled:opacity-40">
+            <button type="button" onClick={newChat} disabled={chat.responding} className="inline-flex items-center gap-1.5 text-[12px] text-ink/55 hover:text-ink disabled:opacity-40">
               <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.5} />
               새 대화
             </button>
@@ -537,7 +563,7 @@ export function ChatShell({ onHome }: { onHome: () => void }) {
             </section>
           )}
           <section className="min-h-0 min-w-0 border-ink/10 lg:border-l">
-            <ChatPanel messages={d.visible} responding={chat.responding} restoring={chat.restoring} onSend={send} onRetry={chat.retry} />
+            <ChatPanel messages={d.visible} responding={chat.responding} restoring={chat.restoring} onSend={sendUser} onRetry={chat.retry} body={body} onBody={pickBody} />
           </section>
         </div>
       </div>

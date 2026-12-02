@@ -1,11 +1,12 @@
 'use client'
-import { ArrowUp, RotateCcw } from 'lucide-react'
+import { ArrowUp, ChevronDown, RotateCcw } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import StreamdownMarkdown from '@/app/components/base/streamdown-markdown'
 import { BrandAnswer } from '@/app/components/fashion/brand-answer'
 import { ProductAnswer } from '@/app/components/fashion/product-answer'
 import { NoMatchAnswer } from '@/app/components/fashion/no-match-answer'
 import { OutfitAnswer } from '@/app/components/fashion/outfit-answer'
+import { BODY_LABEL, BodyPicker, type BodyType } from './body-type'
 import type { ParsedMessage } from './derive'
 import { PhotoButton, PhotoJobView, PhotoUserMessage, usePhotoSearch } from './photo-search'
 import { imageFrom } from './photo-store'
@@ -39,7 +40,11 @@ function Message({ m, onRetry, responding }: { m: ParsedMessage, onRetry: (id: s
       return <PhotoUserMessage text={m.text} photo={m.photo} />
     return (
       <div className="flex justify-end">
-        <p className="max-w-[85%] rounded-[18px] rounded-br-[4px] bg-ink px-4 py-2.5 text-[14px] leading-relaxed text-paper">{m.text}</p>
+        <p className="max-w-[85%] rounded-[18px] rounded-br-[4px] bg-ink px-4 py-2.5 text-[14px] leading-relaxed text-paper">
+          {m.text}
+          {/* 코디 일부 바꾸기에 적은 말 (사진 다시 찾기의 바꾼 조건과 같은 모양) */}
+          {m.outfitEdit?.words && <span className="mt-0.5 block text-[12.5px] text-paper/65">{m.outfitEdit.words}</span>}
+        </p>
       </div>
     )
   }
@@ -64,13 +69,56 @@ function Message({ m, onRetry, responding }: { m: ParsedMessage, onRetry: (id: s
   )
 }
 
-export function ChatPanel({ messages, responding, restoring, onSend, onRetry }: {
+/** 입력창 위 작은 칩: 지금 체형. 누르면 체형 고르기가 열린다 (취향 지도의 고르기와 같은 값) */
+function BodyChip({ body, onBody }: { body: BodyType, onBody: (b: BodyType) => void }) {
+  const [open, setOpen] = useState(false)
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!open)
+      return
+    const onDown = (e: PointerEvent) => !ref.current?.contains(e.target as Node) && setOpen(false)
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false)
+    document.addEventListener('pointerdown', onDown)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('pointerdown', onDown)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [open])
+  const label = body === 'none' ? '선택 안 함' : BODY_LABEL[body]
+  return (
+    <div ref={ref} className="relative">
+      <button type="button" aria-expanded={open} aria-haspopup="dialog" onClick={() => setOpen(o => !o)}
+        className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11.5px] transition-colors ${body === 'none' ? 'border-dashed border-ink/25 text-ink/55' : 'border-ink/25 text-ink/75'} hover:border-ink hover:text-ink`}
+      >
+        <span className="text-ink/45">체형</span>
+        {' · '}
+        {label}
+        <ChevronDown className="h-3 w-3" strokeWidth={1.75} />
+      </button>
+      {open && (
+        <div role="dialog" aria-label="체형 고르기" className="absolute bottom-full left-0 z-30 mb-2 w-[min(320px,calc(100vw-40px))] rounded-[6px] border border-ink/15 bg-paper p-3 shadow-[0_20px_50px_-30px_hsl(var(--ink)/0.5)]">
+          <BodyPicker body={body} onChange={(b) => {
+            onBody(b)
+            setOpen(false)
+          }}
+          />
+        </div>
+      )}
+    </div>
+  )
+}
+
+export function ChatPanel({ messages, responding, restoring, onSend, onRetry, body, onBody }: {
   messages: ParsedMessage[]
   responding: boolean
   restoring: boolean
   onSend: (text: string) => void
   /** 실패한 답변(id)의 질문을 다시 보낸다 */
   onRetry: (answerId: string) => void
+  /** 지금 체형 (입력창 위 칩) */
+  body: BodyType
+  onBody: (b: BodyType) => void
 }) {
   const [draft, setDraft] = useState('')
   const listRef = useRef<HTMLDivElement>(null)
@@ -168,12 +216,13 @@ export function ChatPanel({ messages, responding, restoring, onSend, onRetry }: 
         {photo.job && <PhotoJobView job={photo.job} onRetry={photo.retry} onPick={photo.start} retryDisabled={photoBlocked} />}
       </div>
       <form
-        className="border-t border-ink/10 p-3"
+        className="space-y-2 border-t border-ink/10 p-3"
         onSubmit={(e) => {
           e.preventDefault()
           submit()
         }}
       >
+        <BodyChip body={body} onBody={onBody} />
         <div className="flex items-end gap-2 rounded-[22px] border border-ink/20 bg-card py-2 pl-2 pr-4 focus-within:border-ink">
           <PhotoButton onFile={photo.start} disabled={photoBlocked} />
           <textarea

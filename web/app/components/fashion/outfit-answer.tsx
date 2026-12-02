@@ -1,14 +1,68 @@
 'use client'
-import { Heart, Shuffle } from 'lucide-react'
+import { Heart, Shuffle, X } from 'lucide-react'
+import { useState } from 'react'
 import { BODY_LABEL, BodyBadge } from '@/components/loupe/body-type'
 import { outfitId } from '@/components/loupe/outfit-store'
 import { cn } from '@/lib/utils'
 import { useFashion } from './context'
 import { ItemActions, ProductTile } from './product-card'
-import { type OutfitItem, type OutfitPayload, outfitAgainMessage } from './payload'
+import { type EditSlot, type OutfitItem, type OutfitPayload, editSlotOf, outfitAgainMessage, outfitEditMessage, outfitRemoveMessage } from './payload'
+
+/**
+ * "이것만 바꾸기" (v9): 원하는 걸 적으면 "신발 바꿔줘 [코디수정:신발 부츠]", 비워 두면 "신발 바꿔줘 [코디수정:신발]",
+ * 빼기는 꼬리표 없이 "신발은 빼줘". 답은 바뀐 코디 전체가 새 코디로 온다.
+ */
+function PieceEdit({ slot }: { slot: EditSlot }) {
+  const { send, isResponding } = useFashion()
+  const [open, setOpen] = useState(false)
+  const [text, setText] = useState('')
+  if (!open) {
+    return (
+      <button type="button" onClick={() => setOpen(true)} disabled={isResponding} aria-expanded={false}
+        className="self-start text-[11.5px] text-ink/55 underline-offset-2 hover:text-ink hover:underline disabled:opacity-40"
+      >
+        이것만 바꾸기
+      </button>
+    )
+  }
+  const go = (message: string) => {
+    send(message)
+    setOpen(false)
+    setText('')
+  }
+  return (
+    <form className="space-y-2 rounded-[4px] border border-dashed border-ink/25 p-2" aria-label={`${slot} 바꾸기`}
+      onSubmit={(e) => {
+        e.preventDefault()
+        go(outfitEditMessage(slot, text))
+      }}
+    >
+      <div className="flex items-center gap-1.5">
+        <input autoFocus value={text} onChange={e => setText(e.target.value)} aria-label={`${slot} 바꿀 것`} placeholder="예: 부츠"
+          className="min-w-0 flex-1 rounded-full border border-ink/20 bg-paper px-3 py-1 text-[12.5px] outline-none focus:border-ink"
+        />
+        <button type="button" onClick={() => setOpen(false)} aria-label="바꾸기 닫기" className="grid h-6 w-6 shrink-0 place-items-center rounded-full text-ink/45 hover:bg-ink/5 hover:text-ink">
+          <X className="h-3.5 w-3.5" strokeWidth={1.75} />
+        </button>
+      </div>
+      <div className="flex flex-wrap gap-1.5">
+        <button type="submit" disabled={isResponding} className="rounded-full bg-ink px-3 py-1 text-[11.5px] text-paper hover:bg-ink/85 disabled:opacity-40">
+          {text.trim() ? '이걸로 바꾸기' : '다른 걸로'}
+        </button>
+        <button type="button" disabled={isResponding} onClick={() => go(outfitRemoveMessage(slot))}
+          className="rounded-full border border-ink/25 px-3 py-1 text-[11.5px] text-ink/75 hover:border-ink hover:text-ink disabled:opacity-40"
+        >
+          빼기
+        </button>
+      </div>
+    </form>
+  )
+}
 
 /** 코디 한 칸: 칸 이름 + 사진 + 브랜드·이름·가격·이유 + 좋아요·별로·보러가기 (상품 카드와 같은 동작) */
 function Piece({ item, rate, anchor = false }: { item: OutfitItem, rate: boolean, anchor?: boolean }) {
+  // 기준 상품과 저장 코디(rate=false)에는 바꾸기를 달지 않는다. 원피스처럼 바꾸기 칸 목록에 없는 칸도
+  const editSlot = !anchor && rate ? editSlotOf(item.slot) : null
   return (
     <article className={cn('flex flex-col overflow-hidden rounded-[4px] border bg-card', anchor ? 'border-brass' : 'border-ink/15')} data-fly-source>
       <div className="relative">
@@ -25,7 +79,10 @@ function Piece({ item, rate, anchor = false }: { item: OutfitItem, rate: boolean
         {item.body?.level === 'avoid' && item.body.reason && !item.reason?.includes(item.body.reason) && (
           <p className="text-[12px] leading-relaxed text-brass">{item.body.reason}</p>
         )}
-        <div className="mt-auto pt-2"><ItemActions item={item} rate={rate} /></div>
+        <div className="mt-auto space-y-2 pt-2">
+          <ItemActions item={item} rate={rate} />
+          {editSlot && <PieceEdit slot={editSlot} />}
+        </div>
       </div>
     </article>
   )

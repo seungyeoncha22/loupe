@@ -59,7 +59,7 @@ export function BodyPicker({ body, onChange, className = '' }: { body: BodyType,
           </button>
         ))}
       </div>
-      <p className="text-[11.5px] text-ink/50">체형은 새 대화부터 반영돼요. 추천 순서와 이유만 바뀌고, 빼는 상품은 없어요.</p>
+      <p className="text-[11.5px] text-ink/50">고른 체형으로 추천해요. 바꾸면 바로 반영돼요.</p>
     </div>
   )
 }
