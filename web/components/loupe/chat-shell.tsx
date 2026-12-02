@@ -13,7 +13,7 @@ import { type Flight, FLY_DURATION, FlyLayer } from './fly-layer'
 import { ProductDialog } from './product-dialog'
 import { type MapProduct, domainOf, tasteInput, useMapStore } from './map-store'
 import { TasteBoard, boardScreenPosition } from './taste-board'
-import { type DigCandidate, TasteMap } from './taste-map'
+import { BrandBoard } from './brand-board'
 import { requestLabel, useBrandRequests } from './use-brand-requests'
 import { useLoupeChat } from './use-loupe-chat'
 import { BodyPicker, useBodyType, withBody } from './body-type'
@@ -75,23 +75,6 @@ function ResetDialog({ open, onCancel, onConfirm }: { open: boolean, onCancel: (
         </motion.div>
       )}
     </AnimatePresence>
-  )
-}
-
-/** 브랜드 데이터 중 몇 개를 찾았는지 */
-function Progress({ found, total }: { found: number, total: number }) {
-  return (
-    <div className="pointer-events-none absolute bottom-0 left-0 z-10 flex items-center gap-2 text-[11.5px] text-ink/55" aria-live="polite">
-      <span className="relative h-1 w-16 overflow-hidden rounded-full bg-ink/10">
-        <span className="absolute inset-y-0 left-0 rounded-full bg-brass transition-[width] duration-500" style={{ width: `${(found / total) * 100}%` }} />
-      </span>
-      <span className="tabular-nums">
-        {total}개 브랜드 중
-        {' '}
-        <b className="font-semibold text-ink">{found}</b>
-        개 발견
-      </span>
-    </div>
   )
 }
 
@@ -286,15 +269,6 @@ export function ChatShell({ onHome }: { onHome: () => void }) {
     const skip = new Set(rejected[dig.from] ?? [])
     return dig.web.filter(c => !map.brands[c.domain] && !skip.has(c.domain) && !collected?.has(c.domain)).slice(0, 2)
   }, [dig, map.brands, rejected, collected])
-  const candidates = useMemo<DigCandidate[]>(() => {
-    if (!dig || !map.brands[dig.from])
-      return []
-    return [
-      ...dbCandidates.map(s => ({ domain: s.domain, ko: brandsData?.brands[s.domain]?.ko ?? s.domain, from: dig.from, external: false })),
-      ...webCandidates.map(c => ({ domain: c.domain, ko: c.name, from: dig.from, external: true })),
-    ]
-  }, [dig, map.brands, dbCandidates, webCandidates, brandsData])
-
   const startDig = useCallback((from: string) => {
     const b = map.brands[from]
     if (!b)
@@ -366,11 +340,23 @@ export function ChatShell({ onHome }: { onHome: () => void }) {
     setSelected(null)
     setDig(null)
     setPreview(null)
+    setOpenRow(null)
     setConfirmReset(false)
   }, [store])
   const cancelReset = useCallback(() => setConfirmReset(false), [])
 
   const fromKo = dig ? map.brands[dig.from]?.ko ?? '' : ''
+  // 브랜드 탭: 비슷한 브랜드를 펼친 카드, 내 취향 점수 (새 대화에 보내는 taste와 같은 값)
+  const [openRow, setOpenRow] = useState<string | null>(null)
+  const taste = useMemo(() => {
+    try {
+      const t = JSON.parse(tasteInput(map) || '{}')
+      return { tags: t.tags ?? {}, brands: t.brands ?? {} }
+    }
+    catch {
+      return { tags: {}, brands: {} }
+    }
+  }, [map])
   const mapArea = (_desktop: boolean) => (
     <div className="relative flex min-h-0 flex-1 flex-col gap-3">
       <div role="tablist" aria-label="취향 보기" className="flex gap-4 border-b border-ink/10 text-[13px]">
@@ -396,37 +382,30 @@ export function ChatShell({ onHome }: { onHome: () => void }) {
         />
       )}
       {view === 'brands' && (
-      <div className="relative min-h-0 flex-1">
-      <TasteMap
-        products={[]}
-        brands={mapBrands}
-        candidates={candidates}
-        loadingFrom={dig && dig.web === null ? dig.from : null}
-        collected={collected}
-        externalNotes={externalNotes}
-        selectedBrand={preview ?? selected ?? dig?.from ?? null}
-        onOpen={setOpenCode}
-        onBrand={(domain) => {
-          if (preview)
-            dismissPreview()
-          setSelected(prev => prev === domain ? null : domain)
-        }}
-        onCandidate={(domain) => {
-          setSelected(null)
-          setPreview(domain)
-        }}
-        onBackground={() => {
-          if (preview)
-            dismissPreview()
-          else
+        <BrandBoard
+          brands={mapBrands}
+          data={brandsData}
+          collected={collected}
+          taste={taste}
+          externalNotes={externalNotes}
+          openRow={openRow}
+          onOpenRow={setOpenRow}
+          onOpen={(domain) => {
+            setPreview(null)
+            setSelected(prev => prev === domain ? null : domain)
+          }}
+          onSave={(info, from) => saveBrand({ ko: info.ko, en: info.en, url: info.url, tags: info.tags }, from)}
+          dig={dig}
+          webCandidates={webCandidates}
+          onWebDig={startDig}
+          onPreviewWeb={(domain) => {
             setSelected(null)
-        }}
-        arriving={null}
-        arriveDelay={reduce ? 0 : FLY_DURATION * 0.8}
-        className="h-full"
-      />
-      {brandsData && <Progress found={found} total={brandsData.total} />}
-      </div>
+            setPreview(domain)
+          }}
+          found={found}
+          total={brandsData?.total ?? 0}
+          className="min-h-0 flex-1"
+        />
       )}
       <AnimatePresence>
         {selectedBrand && !preview && (
@@ -438,8 +417,11 @@ export function ChatShell({ onHome }: { onHome: () => void }) {
             fromKo={selectedBrand.from ? map.brands[selectedBrand.from]?.ko : undefined}
             request={requests[selectedBrand.domain]}
             onRequest={() => requestBrand({ domain: selectedBrand.domain, name: selectedBrand.ko, en: selectedBrand.en, url: selectedBrand.url, instagram: selectedBrand.instagram, from: selectedBrand.from ? map.brands[selectedBrand.from]?.ko : undefined })}
-            digging={dig?.from === selectedBrand.domain && dig.web === null}
-            onDig={() => startDig(selectedBrand.domain)}
+            digging={false}
+            onDig={() => {
+              setOpenRow(selectedBrand.domain)
+              setSelected(null)
+            }}
             onUnsave={() => {
               unsaveBrand(selectedBrand.domain)
               setSelected(null)
