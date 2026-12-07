@@ -1,4 +1,5 @@
 'use client'
+import { OutLink, SeenArea } from './track'
 import { Bookmark, Globe, Loader2, X } from 'lucide-react'
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { BrandInfo, BrandsData, WebCandidate } from './brands-data'
@@ -171,8 +172,9 @@ export function BrandBoard({
                   {discovered.map(({ domain, via }) => {
                     const info = data!.brands[domain]
                     return (
-                      <li key={domain} className="flex w-[200px] shrink-0 flex-col gap-2 rounded-[4px] border border-ink/15 bg-card/70 p-3">
-                        <a href={info.url} target="_blank" rel="noopener noreferrer" className="truncate font-serif text-lg leading-none hover:underline">{info.ko}</a>
+                      <li key={domain} className="relative flex w-[200px] shrink-0 flex-col gap-2 rounded-[4px] border border-ink/15 bg-card/70 p-3">
+                        <SeenArea k={`discover:${domain}`} fields={{ brand_domain: domain }} />
+                        <OutLink url={info.url} kind="brand" className="truncate font-serif text-lg leading-none hover:underline">{info.ko}</OutLink>
                         <Photos info={info} />
                         <p className="line-clamp-2 text-[11.5px] leading-snug text-ink/60">
                           {`${via.slice(0, 2).map(koOf).join('·')}${wa(koOf(via[Math.min(1, via.length - 1)]))} 비슷해요`}
@@ -222,8 +224,9 @@ export function BrandBoard({
               return (
                 <Fragment key={b.domain}>
                   <li ref={(el) => { el ? cardRefs.current.set(b.domain, el) : cardRefs.current.delete(b.domain) }}
-                    className={`flex min-w-0 flex-col rounded-[4px] border bg-card/70 transition-shadow ${openRow === b.domain ? 'border-ink/60' : 'border-ink/15'} ${flash === b.domain ? 'ring-2 ring-brass ring-offset-2 ring-offset-paper' : ''}`}
+                    className={`relative flex min-w-0 flex-col rounded-[4px] border bg-card/70 transition-shadow ${openRow === b.domain ? 'border-ink/60' : 'border-ink/15'} ${flash === b.domain ? 'ring-2 ring-brass ring-offset-2 ring-offset-paper' : ''}`}
                   >
+                    <SeenArea k={`saved:${b.domain}`} fields={{ brand_domain: b.domain, position: i + 1 }} />
                     <button type="button" onClick={() => onOpen(b.domain)} aria-label={`${b.ko} 브랜드 보기`} className="flex flex-col gap-2 p-3 text-left outline-none focus-visible:ring-1 focus-visible:ring-ink">
                       <span className="flex min-w-0 items-baseline gap-1.5">
                         <span className="truncate font-serif text-lg leading-none">{b.ko}</span>
@@ -323,9 +326,10 @@ function SimilarRow({ from, fromKo, data, saved, onSave, onClose, dig, webCandid
           const info = data.brands[s.domain]
           const isNew = !saved.has(s.domain)
           return (
-            <li key={s.domain} className="flex min-w-0 flex-col gap-1.5 rounded-[4px] border border-ink/10 bg-card p-2">
+            <li key={s.domain} className="relative flex min-w-0 flex-col gap-1.5 rounded-[4px] border border-ink/10 bg-card p-2">
+              <SeenArea k={`similar:${s.domain}`} fields={{ brand_domain: s.domain }} />
               <span className="flex min-w-0 items-baseline gap-1">
-                <a href={info.url} target="_blank" rel="noopener noreferrer" className="truncate font-serif text-[15px] leading-tight hover:underline">{info.ko}</a>
+                <OutLink url={info.url} kind="brand" className="truncate font-serif text-[15px] leading-tight hover:underline">{info.ko}</OutLink>
                 {isNew && <span className="shrink-0 rounded-full bg-brass px-1.5 text-[10px] text-paper">새 브랜드</span>}
               </span>
               <Photos info={info} />

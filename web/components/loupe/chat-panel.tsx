@@ -11,6 +11,7 @@ import type { ParsedMessage } from './derive'
 import { PhotoButton, PhotoJobView, PhotoUserMessage, usePhotoSearch } from './photo-search'
 import { imageFrom } from './photo-store'
 import { FailNote, failButton } from './fail-note'
+import { TrackScope } from './track'
 
 const SUGGESTIONS = ['빈티지한 아우터 추천해줘', '코이세이오랑 비슷한 브랜드', '페미닌한 브랜드 뭐 있어?']
 
@@ -34,7 +35,7 @@ function FailedAnswer({ onRetry, disabled }: { onRetry: () => void, disabled: bo
   )
 }
 
-function Message({ m, onRetry, responding }: { m: ParsedMessage, onRetry: (id: string) => void, responding: boolean }) {
+function Message({ m, onRetry, responding, afterPhoto }: { m: ParsedMessage, onRetry: (id: string) => void, responding: boolean, /** 바로 앞 질문이 사진으로 찾기 (상품 답의 기록 종류 = photo) */ afterPhoto: boolean }) {
   if (m.role === 'user') {
     if (m.photo)
       return <PhotoUserMessage text={m.text} photo={m.photo} />
@@ -51,14 +52,15 @@ function Message({ m, onRetry, responding }: { m: ParsedMessage, onRetry: (id: s
   if (m.error)
     return <FailedAnswer onRetry={() => onRetry(m.id)} disabled={responding} />
   const p = m.payload
+  // 기록 종류(kind): 상품 추천 rec · 사진으로 찾기 결과 photo · 코디 outfit · 브랜드 brand
   if (p?.type === 'products')
-    return <ProductAnswer data={p} />
+    return <TrackScope kind={afterPhoto ? 'photo' : 'rec'}><ProductAnswer data={p} /></TrackScope>
   if (p?.type === 'brands')
-    return <BrandAnswer data={p} />
+    return <TrackScope kind="brand"><BrandAnswer data={p} /></TrackScope>
   if (p?.type === 'outfit')
-    return <OutfitAnswer data={p} />
+    return <TrackScope kind="outfit"><OutfitAnswer data={p} /></TrackScope>
   if (p?.type === 'no_match')
-    return <NoMatchAnswer data={p} body={m.body} />
+    return <TrackScope kind="brand"><NoMatchAnswer data={p} body={m.body} /></TrackScope>
   // 응답 중에는 데이터 블록이 오기 전 마크다운이 잠깐 보이지 않게 로딩만 표시
   if (m.pending || !m.body)
     return <Pending />
@@ -212,7 +214,7 @@ export function ChatPanel({ messages, responding, restoring, onSend, onRetry, bo
             </div>
           </div>
         )}
-        {messages.map(m => <Message key={m.id} m={m} onRetry={onRetry} responding={responding} />)}
+        {messages.map((m, i) => <Message key={m.id} m={m} onRetry={onRetry} responding={responding} afterPhoto={!!messages[i - 1]?.photo} />)}
         {photo.job && <PhotoJobView job={photo.job} onRetry={photo.retry} onPick={photo.start} retryDisabled={photoBlocked} />}
       </div>
       <form

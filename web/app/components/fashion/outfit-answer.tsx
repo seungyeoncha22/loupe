@@ -3,6 +3,7 @@ import { Heart, Shuffle, X } from 'lucide-react'
 import { useState } from 'react'
 import { BODY_LABEL, BodyBadge } from '@/components/loupe/body-type'
 import { outfitId } from '@/components/loupe/outfit-store'
+import { SeenArea, useTrack } from '@/components/loupe/track'
 import { cn } from '@/lib/utils'
 import { useFashion } from './context'
 import { ItemActions, ProductTile } from './product-card'
@@ -60,13 +61,14 @@ function PieceEdit({ slot }: { slot: EditSlot }) {
 }
 
 /** 코디 한 칸: 칸 이름 + 사진 + 브랜드·이름·가격·이유 + 좋아요·별로·보러가기 (상품 카드와 같은 동작) */
-function Piece({ item, rate, anchor = false }: { item: OutfitItem, rate: boolean, anchor?: boolean }) {
+function Piece({ item, rate, anchor = false, position }: { item: OutfitItem, rate: boolean, anchor?: boolean, /** 코디 안에서 몇 번째 (1부터) */ position: number }) {
   // 기준 상품과 저장 코디(rate=false)에는 바꾸기를 달지 않는다. 원피스처럼 바꾸기 칸 목록에 없는 칸도
   const editSlot = !anchor && rate ? editSlotOf(item.slot) : null
   return (
     <article className={cn('flex flex-col overflow-hidden rounded-[4px] border bg-card', anchor ? 'border-brass' : 'border-ink/15')} data-fly-source>
       <div className="relative">
-        <ProductTile name={item.name} price={item.price} image={item.image} url={item.url} nameInLabel="never" />
+        <ProductTile name={item.name} price={item.price} image={item.image} url={item.url} code={item.code} position={position} nameInLabel="never" />
+        <SeenArea k={item.code} fields={{ code: item.code, url: item.url, price: item.price, brand_domain: item.domain, position }} />
         <span className={cn('absolute left-2 top-2 rounded-full px-2 py-0.5 text-[11px]', anchor ? 'bg-brass text-paper' : 'bg-paper/85 text-ink/70')}>
           {anchor ? `기준 · ${item.slot}` : item.slot}
         </span>
@@ -80,7 +82,7 @@ function Piece({ item, rate, anchor = false }: { item: OutfitItem, rate: boolean
           <p className="text-[12px] leading-relaxed text-brass">{item.body.reason}</p>
         )}
         <div className="mt-auto space-y-2 pt-2">
-          <ItemActions item={item} rate={rate} />
+          <ItemActions item={item} rate={rate} position={position} />
           {editSlot && <PieceEdit slot={editSlot} />}
         </div>
       </div>
@@ -104,6 +106,7 @@ function Tip({ tip }: { tip: string }) {
  */
 export function OutfitAnswer({ data, saved = false }: { data: OutfitPayload, saved?: boolean }) {
   const { send, isResponding, savedOutfits, toggleOutfit } = useFashion()
+  const { emit } = useTrack()
   const isSaved = savedOutfits.has(outfitId(data))
   const anchor = data.items.find(it => it.anchor)
   const others = data.items.filter(it => it !== anchor)
@@ -119,9 +122,9 @@ export function OutfitAnswer({ data, saved = false }: { data: OutfitPayload, sav
       </div>
       {data.intro && !saved && <p className="text-[14px] leading-relaxed">{data.intro}</p>}
 
-      {anchor && <div className="mx-auto max-w-[300px]"><Piece item={anchor} rate={!saved} anchor /></div>}
+      {anchor && <div className="mx-auto max-w-[300px]"><Piece item={anchor} rate={!saved} anchor position={data.items.indexOf(anchor) + 1} /></div>}
       <div className="grid grid-cols-2 gap-3">
-        {others.map(it => <Piece key={it.code} item={it} rate={!saved} />)}
+        {others.map(it => <Piece key={it.code} item={it} rate={!saved} position={data.items.indexOf(it) + 1} />)}
       </div>
 
       {data.tip && <Tip tip={data.tip} />}
@@ -133,7 +136,12 @@ export function OutfitAnswer({ data, saved = false }: { data: OutfitPayload, sav
       )}
 
       <div className="flex flex-wrap items-center gap-2">
-        <button type="button" onClick={() => toggleOutfit(data)} aria-pressed={isSaved}
+        <button type="button" onClick={() => {
+          // 저장할 때만 기록 (저장 취소는 기록하지 않는다)
+          if (!isSaved)
+            emit('outfit_save', { code: data.anchor_code ?? data.items[0]?.code ?? null, url: (anchor ?? data.items[0])?.url })
+          toggleOutfit(data)
+        }} aria-pressed={isSaved}
           className={cn('inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-[12.5px] transition-colors', isSaved ? 'border-brass bg-brass text-paper hover:bg-brass/85' : 'border-ink/25 text-ink/75 hover:border-ink hover:text-ink')}
         >
           <Heart className="h-3.5 w-3.5" strokeWidth={1.75} fill={isSaved ? 'currentColor' : 'none'} />

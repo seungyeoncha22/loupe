@@ -1,4 +1,5 @@
 'use client'
+import { OutLink } from './track'
 import { Ban, Check, Clock, ExternalLink, Instagram, Loader2, Pickaxe, Plus, Send, X } from 'lucide-react'
 import { motion, useReducedMotion } from 'motion/react'
 import type { ReactNode } from 'react'
@@ -31,7 +32,7 @@ function Head({ ko, en, url, external, note, onClose }: { ko: string, en: string
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-            <a href={url} target="_blank" rel="noopener noreferrer" className="font-serif text-2xl leading-none hover:underline">{ko}</a>
+            <OutLink url={url} kind="brand" className="font-serif text-2xl leading-none hover:underline">{ko}</OutLink>
             {external && <span className="rounded-full border border-brass/60 px-1.5 py-px text-[10px] text-brass">미수록</span>}
           </div>
           {en && en.toLowerCase() !== ko.toLowerCase() && <div className="mt-1 text-[10px] uppercase tracking-[0.18em] text-ink/45">{en}</div>}
@@ -55,7 +56,7 @@ function Products({ info }: { info?: BrandInfo }) {
         {products.map(p => (
           <CarouselItem key={p.url} className="basis-[40%] pl-2 lg:basis-[46%]">
             <ProductTile name={p.name} price={p.price != null ? `${p.price.toLocaleString('ko-KR')}원` : ''} image={p.image} url={p.url} nameInLabel="never" className="border border-ink/10" />
-            <a href={p.url} target="_blank" rel="noopener noreferrer" className="mt-1 line-clamp-2 block text-[11px] leading-snug text-ink/70 hover:underline">{p.name}</a>
+            <OutLink url={p.url} kind="brand" fields={{ price: p.price }} className="mt-1 line-clamp-2 block text-[11px] leading-snug text-ink/70 hover:underline">{p.name}</OutLink>
           </CarouselItem>
         ))}
       </CarouselContent>
@@ -70,12 +71,12 @@ function Links({ url, instagram }: { url: string, instagram?: string }) {
   const host = url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')
   return (
     <div className="mt-3 space-y-1.5 text-[12.5px]">
-      <a href={url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-ink/75 hover:text-ink hover:underline">
+      <OutLink url={url} kind="brand" className="flex items-center gap-2 text-ink/75 hover:text-ink hover:underline">
         <ExternalLink className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
         자사몰
         {' '}
         <span className="truncate text-ink/50">{host}</span>
-      </a>
+      </OutLink>
       {instagram && (
         <a href={instagram} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-ink/75 hover:text-ink hover:underline">
           <Instagram className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />

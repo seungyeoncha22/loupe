@@ -51,3 +51,6 @@ yarn.lock
 .serena
 # pmpm
 pnpm-lock.yaml
+
+# 사업성 지표 이벤트 기록 (/api/track → data/events.jsonl)
+/data/

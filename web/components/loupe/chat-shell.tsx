@@ -14,6 +14,7 @@ import { ProductDialog } from './product-dialog'
 import { type MapProduct, domainOf, tasteInput, useMapStore } from './map-store'
 import { TasteBoard, boardScreenPosition } from './taste-board'
 import { BrandBoard } from './brand-board'
+import { TrackEnvProvider, TrackScope } from './track'
 import { requestLabel, useBrandRequests } from './use-brand-requests'
 import { useLoupeChat } from './use-loupe-chat'
 import { BodyPicker, type BodyType, useBodyType, withBody } from './body-type'
@@ -407,6 +408,8 @@ export function ChatShell({ onHome }: { onHome: () => void }) {
           className="min-h-0 flex-1"
         />
       )}
+      {/* 브랜드 탭·브랜드 패널의 링크와 노출은 기록 종류 brand */}
+      <TrackScope kind="brand">
       {view === 'brands' && (
         <BrandBoard
           brands={mapBrands}
@@ -496,6 +499,7 @@ export function ChatShell({ onHome }: { onHome: () => void }) {
           />
         )}
       </AnimatePresence>
+      </TrackScope>
     </div>
   )
 
@@ -518,6 +522,7 @@ export function ChatShell({ onHome }: { onHome: () => void }) {
 
   return (
     <FashionContext.Provider value={fashion}>
+      <TrackEnvProvider conversationId={chat.conversationId} body={body}>
       <div className="flex h-[100svh] flex-col">
         <header className="flex h-14 shrink-0 items-center justify-between border-b border-ink/10 px-5">
           {/* 로고를 누르면 첫 화면으로 (대화와 지도는 그대로) */}
@@ -601,6 +606,7 @@ export function ChatShell({ onHome }: { onHome: () => void }) {
           : undefined}
       />
       <FlyLayer flights={flights} onDone={id => setFlights(prev => prev.filter(f => f.id !== id))} />
+      </TrackEnvProvider>
     </FashionContext.Provider>
   )
 }

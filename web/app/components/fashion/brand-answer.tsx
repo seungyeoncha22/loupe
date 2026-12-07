@@ -1,4 +1,5 @@
 'use client'
+import { OutLink, SeenArea, domainOfUrl } from '@/components/loupe/track'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel'
 import { ProductTile } from './product-card'
@@ -8,11 +9,12 @@ import type { BrandCardData, BrandsPayload } from './payload'
 // shadcn/ui Card + Carousel을 그대로 쓰고 톤만 loupe(얇은 선, 세리프 브랜드명, 그림자 없음)로 바꿨다
 function BrandCard({ brand }: { brand: BrandCardData }) {
   return (
-    <Card className="rounded-[4px] border-ink/15 bg-card/70 shadow-none">
+    <Card className="relative rounded-[4px] border-ink/15 bg-card/70 shadow-none">
+      <SeenArea k={brand.url} kind="brand" fields={{ brand_domain: domainOfUrl(brand.url), position: brand.rank }} />
       <CardHeader className="space-y-1.5 p-4 pb-3">
         <CardTitle className="flex flex-wrap items-baseline gap-x-2 font-normal">
           <span className="font-serif text-base italic text-ink/40">{brand.rank}</span>
-          <a href={brand.url} target="_blank" rel="noopener noreferrer" className="font-serif text-2xl leading-none hover:underline">{brand.ko}</a>
+          <OutLink url={brand.url} kind="brand" fields={{ position: brand.rank }} className="font-serif text-2xl leading-none hover:underline">{brand.ko}</OutLink>
           <span className="text-[10px] uppercase tracking-[0.18em] text-ink/40">{brand.en}</span>
           <span className="ml-auto text-[11px] tabular-nums text-ink/50">
             {brand.score_label}
@@ -34,9 +36,9 @@ function BrandCard({ brand }: { brand: BrandCardData }) {
               {brand.products.map(p => (
                 <CarouselItem key={p.url} className="basis-[44%] pl-2.5 sm:basis-1/3">
                   <ProductTile name={p.name} price={p.price} image={p.image} url={p.url} nameInLabel="never" className="border border-ink/10" />
-                  <a href={p.url} target="_blank" rel="noopener noreferrer" className="mt-1.5 line-clamp-2 block text-[11.5px] leading-snug text-ink/75 hover:underline">
+                  <OutLink url={p.url} kind="brand" fields={{ price: p.price }} className="mt-1.5 line-clamp-2 block text-[11.5px] leading-snug text-ink/75 hover:underline">
                     {p.name}
-                  </a>
+                  </OutLink>
                 </CarouselItem>
               ))}
             </CarouselContent>
