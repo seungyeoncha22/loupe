@@ -1,0 +1,19 @@
+{
+ "krw_per_usd_assumed": 1313.16,
+ "groups": {
+  "상품 추천": {
+   "n": 8,
+   "usd_per_q": 0.002465,
+   "krw_per_q": 3.2,
+   "sec_median": 10.0,
+   "no_cards": 0
+  },
+  "코디 짜기": {
+   "n": 4,
+   "usd_per_q": 0.001071,
+   "krw_per_q": 1.4,
+   "sec_median": 10.0,
+   "no_cards": 0
+  }
+ }
+}
