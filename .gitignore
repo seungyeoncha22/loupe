@@ -20,3 +20,5 @@ venv/
 eval2/chunk_cache.json
 .env
 fashion-bot-live.yml
+dify/fashion-bot-live.yml
+dify_nodes_v5/original/live.yml
