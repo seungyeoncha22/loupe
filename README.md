@@ -81,6 +81,3 @@ Then open `http://localhost:3000`.
 ## License
 
 `web/` is based on [langgenius/webapp-conversation](https://github.com/langgenius/webapp-conversation). See `web/LICENSE` and `web/THIRD_PARTY_NOTICES.md` for the original license terms.
-
-## 수집기
-상품 수집·매일 재확인·속성 추출·체형 점수·사진 인덱스: https://github.com/seungyeoncha22/loupe-crawler
